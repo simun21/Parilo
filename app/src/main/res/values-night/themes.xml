@@ -1,0 +1,11 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.Parilo" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/golden_yellow</item>
+        <item name="colorPrimaryDark">@color/charcoal_dark</item>
+        <item name="colorAccent">@color/golden_yellow</item>
+        <item name="android:colorBackground">@color/charcoal_dark</item>
+        <item name="android:statusBarColor">@color/charcoal_dark</item>
+        <item name="android:navigationBarColor">@color/charcoal_dark</item>
+        <item name="android:windowBackground">@color/charcoal_dark</item>
+    </style>
+</resources>

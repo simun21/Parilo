@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">Parilo</string>
+    <string name="app_subtitle">Work hours tracking</string>
+
+    <!-- Login -->
+    <string name="login_title">Enter PIN</string>
+    <string name="login_subtitle">Employee access</string>
+    <string name="login_error">Invalid PIN. Please try again.</string>
+    <string name="login_button">Sign in</string>
+    <string name="pin_delete">Delete</string>
+
+    <!-- Main -->
+    <string name="welcome">Welcome, %1$s</string>
+    <string name="today_date">%1$s</string>
+    <string name="total_hours_label">Total hours today</string>
+    <string name="total_hours">%1$s h</string>
+    <string name="hours_format">%1$s h</string>
+    <string name="apartments_today">Locations today</string>
+    <string name="no_entries">No entries for today.\nTap + to add a location you worked at.</string>
+    <string name="add_apartment">Add location</string>
+    <string name="save_day">Save day</string>
+    <string name="logout">Sign out</string>
+
+    <!-- Dialog -->
+    <string name="dialog_title">New entry</string>
+    <string name="apartment_name">Location name</string>
+    <string name="apartment_name_hint">e.g. Hotel Aurora – room 204</string>
+    <string name="hours_spent">Hours worked</string>
+    <string name="hours_hint">e.g. 2.5</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Add</string>
+    <string name="delete_entry">Delete entry</string>
+
+    <!-- Messages -->
+    <string name="saved_success">Work day saved!</string>
+    <string name="saved_info">Data has been saved to the server.</string>
+    <string name="loading">Loading…</string>
+    <string name="error_network">Network error. Check your connection and try again.</string>
+    <string name="error_api">Server error (%1$s). Check Supabase settings.</string>
+    <string name="error_config">Supabase is not configured. Check local.properties.</string>
+    <string name="error_save">Save failed. Please try again.</string>
+    <string name="validation_apartment">Enter a location name</string>
+    <string name="validation_hours">Enter a valid number of hours (e.g. 1.5)</string>
+</resources>

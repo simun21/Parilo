@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Parilo brand palette -->
+    <color name="charcoal">#3D3530</color>
+    <color name="charcoal_dark">#2E2824</color>
+    <color name="golden_yellow">#FFC526</color>
+    <color name="golden_yellow_dark">#E6AD00</color>
+    <color name="beige">#EBE6D8</color>
+    <color name="beige_dark">#D9D2C5</color>
+
+    <!-- Semantic aliases -->
+    <color name="primary">@color/charcoal</color>
+    <color name="primary_dark">@color/charcoal_dark</color>
+    <color name="primary_light">#FFF3CC</color>
+    <color name="accent">@color/golden_yellow</color>
+    <color name="background">@color/beige</color>
+    <color name="surface">#F7F4EE</color>
+    <color name="text_primary">@color/charcoal</color>
+    <color name="text_secondary">#7A7268</color>
+    <color name="text_on_accent">@color/charcoal</color>
+    <color name="text_on_primary">@color/beige</color>
+    <color name="error">#C62828</color>
+    <color name="pin_dot_empty">@color/beige_dark</color>
+    <color name="pin_dot_filled">@color/charcoal</color>
+    <color name="divider">@color/beige_dark</color>
+</resources>

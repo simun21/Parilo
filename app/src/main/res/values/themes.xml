@@ -1,0 +1,36 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Base.Theme.Parilo" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/charcoal</item>
+        <item name="colorPrimaryDark">@color/charcoal_dark</item>
+        <item name="colorAccent">@color/golden_yellow</item>
+        <item name="colorSecondary">@color/golden_yellow</item>
+        <item name="android:colorBackground">@color/beige</item>
+        <item name="android:statusBarColor">@color/charcoal_dark</item>
+        <item name="android:navigationBarColor">@color/beige</item>
+        <item name="android:windowBackground">@color/beige</item>
+    </style>
+
+    <style name="Theme.Parilo" parent="Base.Theme.Parilo" />
+
+    <style name="Widget.Parilo.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/golden_yellow</item>
+        <item name="android:textColor">@color/charcoal</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <style name="Widget.Parilo.Button.Pin" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/charcoal</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:background">@drawable/bg_pin_button</item>
+    </style>
+
+    <style name="Widget.Parilo.Button.Pin.Enter" parent="Widget.Parilo.Button.Pin">
+        <item name="android:background">@drawable/bg_pin_button_enter</item>
+        <item name="android:textColor">@color/charcoal</item>
+    </style>
+
+    <style name="TextAppearance.Parilo.Toolbar" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>
