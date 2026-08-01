@@ -1,8 +1,5 @@
--- Parilo: PDF dokumenti za radnike
+-- Parilo: PDF dokumenti za radnike (više dokumenata po radniku)
 -- Pokreni u Supabase SQL Editor
-
-ALTER TABLE workers ADD COLUMN IF NOT EXISTS document_path TEXT;
-ALTER TABLE workers ADD COLUMN IF NOT EXISTS document_name TEXT;
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
@@ -42,19 +39,39 @@ CREATE POLICY "public_worker_docs_read" ON storage.objects
   FOR SELECT TO anon, authenticated
   USING (bucket_id = 'worker-documents');
 
-CREATE OR REPLACE FUNCTION get_worker_document(p_worker_id UUID, p_pin TEXT)
-RETURNS TABLE (document_path TEXT, document_name TEXT)
+CREATE TABLE IF NOT EXISTS worker_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  worker_id UUID NOT NULL REFERENCES workers(id) ON DELETE CASCADE,
+  document_path TEXT NOT NULL,
+  document_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS worker_documents_worker_id_idx ON worker_documents(worker_id);
+
+ALTER TABLE worker_documents ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "admin_worker_documents_all" ON worker_documents;
+CREATE POLICY "admin_worker_documents_all" ON worker_documents
+  FOR ALL TO authenticated
+  USING (true) WITH CHECK (true);
+
+DROP FUNCTION IF EXISTS get_worker_document(UUID, TEXT);
+DROP FUNCTION IF EXISTS get_worker_documents(UUID, TEXT);
+
+CREATE OR REPLACE FUNCTION get_worker_documents(p_worker_id UUID, p_pin TEXT)
+RETURNS TABLE (document_id UUID, document_path TEXT, document_name TEXT)
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT w.document_path, w.document_name
-  FROM workers w
+  SELECT wd.id, wd.document_path, wd.document_name
+  FROM worker_documents wd
+  JOIN workers w ON w.id = wd.worker_id
   WHERE w.id = p_worker_id
     AND w.pin_hash = p_pin
     AND w.active = true
-    AND w.document_path IS NOT NULL
-  LIMIT 1;
+  ORDER BY wd.created_at;
 $$;
 
-GRANT EXECUTE ON FUNCTION get_worker_document(UUID, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_worker_documents(UUID, TEXT) TO anon, authenticated;

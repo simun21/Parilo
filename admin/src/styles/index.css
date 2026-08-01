@@ -333,6 +333,21 @@ th {
   border-radius: 10px;
 }
 
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.file-pending {
+  border-style: dashed;
+}
+
+.file-pending-label {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
 .file-name {
   font-size: 14px;
   overflow: hidden;

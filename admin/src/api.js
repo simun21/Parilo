@@ -44,7 +44,14 @@ export const api = {
   getWorkers: async () => {
     const { data, error } = await supabase
       .from('workers')
-      .select('id, name, pin_hash, active, created_at, document_path, document_name')
+      .select(`
+        id,
+        name,
+        pin_hash,
+        active,
+        created_at,
+        worker_documents ( id, document_path, document_name, created_at )
+      `)
       .order('name');
     if (error) throw new Error(error.message);
     return data;
@@ -81,47 +88,79 @@ export const api = {
       throw new Error('Only PDF files are allowed.');
     }
 
-    const path = `${workerId}/document.pdf`;
+    const docId = crypto.randomUUID();
+    const path = `${workerId}/${docId}.pdf`;
 
     const { error: uploadError } = await supabase.storage
       .from(WORKER_DOCS_BUCKET)
-      .upload(path, file, { contentType: 'application/pdf', upsert: true });
+      .upload(path, file, { contentType: 'application/pdf' });
     if (uploadError) throw new Error(uploadError.message);
 
-    const { error: updateError } = await supabase
-      .from('workers')
-      .update({ document_path: path, document_name: file.name })
-      .eq('id', workerId);
-    if (updateError) throw new Error(updateError.message);
+    const { error: insertError } = await supabase
+      .from('worker_documents')
+      .insert({
+        worker_id: workerId,
+        document_path: path,
+        document_name: file.name,
+      });
+    if (insertError) throw new Error(insertError.message);
   },
 
-  removeWorkerDocument: async (workerId) => {
-    const { data: worker, error: fetchError } = await supabase
-      .from('workers')
+  uploadWorkerDocuments: async (workerId, files) => {
+    for (const file of files) {
+      await api.uploadWorkerDocument(workerId, file);
+    }
+  },
+
+  removeWorkerDocument: async (documentId) => {
+    const { data: doc, error: fetchError } = await supabase
+      .from('worker_documents')
       .select('document_path')
-      .eq('id', workerId)
+      .eq('id', documentId)
       .single();
     if (fetchError) throw new Error(fetchError.message);
 
-    if (worker?.document_path) {
+    if (doc?.document_path) {
       const { error: removeError } = await supabase.storage
         .from(WORKER_DOCS_BUCKET)
-        .remove([worker.document_path]);
+        .remove([doc.document_path]);
       if (removeError) throw new Error(removeError.message);
     }
 
     const { error } = await supabase
-      .from('workers')
-      .update({ document_path: null, document_name: null })
-      .eq('id', workerId);
+      .from('worker_documents')
+      .delete()
+      .eq('id', documentId);
+    if (error) throw new Error(error.message);
+  },
+
+  removeAllWorkerDocuments: async (workerId) => {
+    const { data: docs, error: fetchError } = await supabase
+      .from('worker_documents')
+      .select('id, document_path')
+      .eq('worker_id', workerId);
+    if (fetchError) throw new Error(fetchError.message);
+
+    const paths = (docs || []).map((doc) => doc.document_path).filter(Boolean);
+    if (paths.length > 0) {
+      const { error: removeError } = await supabase.storage
+        .from(WORKER_DOCS_BUCKET)
+        .remove(paths);
+      if (removeError) throw new Error(removeError.message);
+    }
+
+    const { error } = await supabase
+      .from('worker_documents')
+      .delete()
+      .eq('worker_id', workerId);
     if (error) throw new Error(error.message);
   },
 
   deleteWorker: async (id) => {
     try {
-      await api.removeWorkerDocument(id);
+      await api.removeAllWorkerDocuments(id);
     } catch {
-      // Worker row may not exist or document already removed
+      // Continue deleting worker even if storage cleanup fails
     }
     const { error } = await supabase.from('workers').delete().eq('id', id);
     if (error) throw new Error(error.message);

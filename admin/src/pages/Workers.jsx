@@ -7,9 +7,8 @@ export default function Workers() {
   const [workers, setWorkers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
-  const [pdfFile, setPdfFile] = useState(null);
-  const [existingDocument, setExistingDocument] = useState(null);
-  const [removeDocument, setRemoveDocument] = useState(false);
+  const [pdfFiles, setPdfFiles] = useState([]);
+  const [existingDocuments, setExistingDocuments] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,9 +32,8 @@ export default function Workers() {
   function resetForm() {
     setForm(emptyForm);
     setEditingId(null);
-    setPdfFile(null);
-    setExistingDocument(null);
-    setRemoveDocument(false);
+    setPdfFiles([]);
+    setExistingDocuments([]);
   }
 
   async function handleSubmit(e) {
@@ -50,10 +48,8 @@ export default function Workers() {
         workerId = created.id;
       }
 
-      if (removeDocument && editingId) {
-        await api.removeWorkerDocument(workerId);
-      } else if (pdfFile) {
-        await api.uploadWorkerDocument(workerId, pdfFile);
+      if (pdfFiles.length > 0) {
+        await api.uploadWorkerDocuments(workerId, pdfFiles);
       }
 
       resetForm();
@@ -68,13 +64,8 @@ export default function Workers() {
   function startEdit(worker) {
     setEditingId(worker.id);
     setForm({ name: worker.name, pin: worker.pin_hash, active: worker.active });
-    setPdfFile(null);
-    setRemoveDocument(false);
-    setExistingDocument(
-      worker.document_path
-        ? { name: worker.document_name || 'document.pdf', path: worker.document_path }
-        : null
-    );
+    setPdfFiles([]);
+    setExistingDocuments(worker.worker_documents || []);
   }
 
   async function toggleActive(worker) {
@@ -97,21 +88,38 @@ export default function Workers() {
     }
   }
 
+  async function handleRemoveDocument(documentId) {
+    if (!confirm('Remove this document?')) return;
+    try {
+      await api.removeWorkerDocument(documentId);
+      setExistingDocuments((docs) => docs.filter((doc) => doc.id !== documentId));
+      await loadWorkers();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.type !== 'application/pdf') {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const invalid = files.find((file) => file.type !== 'application/pdf');
+    if (invalid) {
       setError('Only PDF files are allowed.');
       e.target.value = '';
       return;
     }
-    setPdfFile(file);
-    setRemoveDocument(false);
+
+    setPdfFiles((current) => [...current, ...files]);
     setError('');
+    e.target.value = '';
   }
 
-  const showDocument = existingDocument && !removeDocument;
-  const pendingDocument = pdfFile || showDocument;
+  function removePendingFile(index) {
+    setPdfFiles((current) => current.filter((_, i) => i !== index));
+  }
+
+  const totalDocuments = existingDocuments.length + pdfFiles.length;
 
   return (
     <div>
@@ -154,33 +162,55 @@ export default function Workers() {
           </label>
 
           <div className="file-upload-section">
-            <span className="file-upload-label">PDF document</span>
-            {pendingDocument ? (
-              <div className="file-current">
-                <span className="file-name">
-                  {pdfFile ? pdfFile.name : existingDocument.name}
-                </span>
-                <button
-                  type="button"
-                  className="btn-text danger"
-                  onClick={() => {
-                    setPdfFile(null);
-                    if (existingDocument) setRemoveDocument(true);
-                  }}
-                >
-                  Remove
-                </button>
+            <span className="file-upload-label">PDF documents</span>
+
+            {existingDocuments.length > 0 && (
+              <div className="file-list">
+                {existingDocuments.map((doc) => (
+                  <div key={doc.id} className="file-current">
+                    <span className="file-name">{doc.document_name}</span>
+                    <button
+                      type="button"
+                      className="btn-text danger"
+                      onClick={() => handleRemoveDocument(doc.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
               </div>
-            ) : (
-              <p className="muted file-hint">No document attached.</p>
             )}
+
+            {pdfFiles.length > 0 && (
+              <div className="file-list">
+                {pdfFiles.map((file, index) => (
+                  <div key={`${file.name}-${index}`} className="file-current file-pending">
+                    <span className="file-name">{file.name}</span>
+                    <span className="muted file-pending-label">New</span>
+                    <button
+                      type="button"
+                      className="btn-text danger"
+                      onClick={() => removePendingFile(index)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {totalDocuments === 0 && (
+              <p className="muted file-hint">No documents attached.</p>
+            )}
+
             <label className="file-input-label">
               <input
                 type="file"
                 accept="application/pdf,.pdf"
+                multiple
                 onChange={handleFileChange}
               />
-              {pendingDocument ? 'Replace PDF' : 'Choose PDF'}
+              Add PDF{totalDocuments > 0 ? 's' : ''}
             </label>
           </div>
 
@@ -208,41 +238,44 @@ export default function Workers() {
                 <tr>
                   <th>Name</th>
                   <th>PIN</th>
-                  <th>Document</th>
+                  <th>Documents</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {workers.map((worker) => (
-                  <tr key={worker.id}>
-                    <td>{worker.name}</td>
-                    <td><code>{worker.pin_hash}</code></td>
-                    <td>
-                      {worker.document_path ? (
-                        <span className="badge badge-active">{worker.document_name || 'PDF'}</span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge ${worker.active ? 'badge-active' : 'badge-inactive'}`}>
-                        {worker.active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="actions">
-                      <button type="button" className="btn-text" onClick={() => startEdit(worker)}>
-                        Edit
-                      </button>
-                      <button type="button" className="btn-text" onClick={() => toggleActive(worker)}>
-                        {worker.active ? 'Deactivate' : 'Activate'}
-                      </button>
-                      <button type="button" className="btn-text danger" onClick={() => handleDelete(worker)}>
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {workers.map((worker) => {
+                  const docCount = worker.worker_documents?.length || 0;
+                  return (
+                    <tr key={worker.id}>
+                      <td>{worker.name}</td>
+                      <td><code>{worker.pin_hash}</code></td>
+                      <td>
+                        {docCount > 0 ? (
+                          <span className="badge badge-active">{docCount} PDF{docCount === 1 ? '' : 's'}</span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`badge ${worker.active ? 'badge-active' : 'badge-inactive'}`}>
+                          {worker.active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="actions">
+                        <button type="button" className="btn-text" onClick={() => startEdit(worker)}>
+                          Edit
+                        </button>
+                        <button type="button" className="btn-text" onClick={() => toggleActive(worker)}>
+                          {worker.active ? 'Deactivate' : 'Activate'}
+                        </button>
+                        <button type="button" className="btn-text danger" onClick={() => handleDelete(worker)}>
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
