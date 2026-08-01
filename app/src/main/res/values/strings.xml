@@ -20,6 +20,9 @@
     <string name="add_apartment">Add location</string>
     <string name="save_day">Save day</string>
     <string name="logout">Sign out</string>
+    <string name="view_document">View my document</string>
+    <string name="open_document">Open document</string>
+    <string name="error_open_document">No app found to open PDF. Install a PDF viewer.</string>
 
     <!-- Dialog -->
     <string name="dialog_title">New entry</string>

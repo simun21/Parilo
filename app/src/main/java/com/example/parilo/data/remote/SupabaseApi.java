@@ -16,4 +16,7 @@ public interface SupabaseApi {
 
     @POST("rest/v1/rpc/save_work_day")
     Call<SaveWorkDayResponse> saveWorkDay(@Body SaveWorkDayRequest body);
+
+    @POST("rest/v1/rpc/get_worker_document")
+    Call<java.util.List<GetWorkerDocumentResponse>> getWorkerDocument(@Body GetWorkerDocumentRequest body);
 }

@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 
+const WORKER_DOCS_BUCKET = 'worker-documents';
+
 export const api = {
   login: async (email, password) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -42,7 +44,7 @@ export const api = {
   getWorkers: async () => {
     const { data, error } = await supabase
       .from('workers')
-      .select('id, name, pin_hash, active, created_at')
+      .select('id, name, pin_hash, active, created_at, document_path, document_name')
       .order('name');
     if (error) throw new Error(error.message);
     return data;
@@ -74,7 +76,53 @@ export const api = {
     return data;
   },
 
+  uploadWorkerDocument: async (workerId, file) => {
+    if (file.type !== 'application/pdf') {
+      throw new Error('Only PDF files are allowed.');
+    }
+
+    const path = `${workerId}/document.pdf`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(WORKER_DOCS_BUCKET)
+      .upload(path, file, { contentType: 'application/pdf', upsert: true });
+    if (uploadError) throw new Error(uploadError.message);
+
+    const { error: updateError } = await supabase
+      .from('workers')
+      .update({ document_path: path, document_name: file.name })
+      .eq('id', workerId);
+    if (updateError) throw new Error(updateError.message);
+  },
+
+  removeWorkerDocument: async (workerId) => {
+    const { data: worker, error: fetchError } = await supabase
+      .from('workers')
+      .select('document_path')
+      .eq('id', workerId)
+      .single();
+    if (fetchError) throw new Error(fetchError.message);
+
+    if (worker?.document_path) {
+      const { error: removeError } = await supabase.storage
+        .from(WORKER_DOCS_BUCKET)
+        .remove([worker.document_path]);
+      if (removeError) throw new Error(removeError.message);
+    }
+
+    const { error } = await supabase
+      .from('workers')
+      .update({ document_path: null, document_name: null })
+      .eq('id', workerId);
+    if (error) throw new Error(error.message);
+  },
+
   deleteWorker: async (id) => {
+    try {
+      await api.removeWorkerDocument(id);
+    } catch {
+      // Worker row may not exist or document already removed
+    }
     const { error } = await supabase.from('workers').delete().eq('id', id);
     if (error) throw new Error(error.message);
   },

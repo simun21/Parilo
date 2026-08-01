@@ -22,6 +22,7 @@ public class LoginActivity extends AppCompatActivity {
 
     public static final String EXTRA_WORKER_ID = "extra_worker_id";
     public static final String EXTRA_WORKER_NAME = "extra_worker_name";
+    public static final String EXTRA_WORKER_PIN = "extra_worker_pin";
     private static final int PIN_LENGTH = 4;
 
     private final StringBuilder pinBuilder = new StringBuilder();
@@ -130,6 +131,7 @@ public class LoginActivity extends AppCompatActivity {
                         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
                         intent.putExtra(EXTRA_WORKER_ID, worker.getId());
                         intent.putExtra(EXTRA_WORKER_NAME, worker.getName());
+                        intent.putExtra(EXTRA_WORKER_PIN, pin);
                         startActivity(intent);
                         finish();
                     } else {

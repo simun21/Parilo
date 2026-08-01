@@ -1,6 +1,7 @@
 package com.example.parilo;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,6 +22,7 @@ import com.example.parilo.data.RepositoryCallback;
 import com.example.parilo.data.SupabaseRepository;
 import com.example.parilo.model.ApartmentEntry;
 import com.example.parilo.model.WorkDay;
+import com.example.parilo.model.WorkerDocument;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -34,6 +36,7 @@ public class MainActivity extends AppCompatActivity {
 
     private String workerId;
     private String workerName;
+    private String workerPin;
     private String displayDate;
     private String isoDate;
     private WorkDay currentWorkDay;
@@ -45,6 +48,7 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView rvApartments;
     private ProgressBar progressBar;
     private MaterialButton btnSave;
+    private MaterialButton btnDocument;
     private FloatingActionButton fabAdd;
     private ApartmentEntryAdapter adapter;
 
@@ -56,8 +60,9 @@ public class MainActivity extends AppCompatActivity {
 
         workerId = getIntent().getStringExtra(LoginActivity.EXTRA_WORKER_ID);
         workerName = getIntent().getStringExtra(LoginActivity.EXTRA_WORKER_NAME);
+        workerPin = getIntent().getStringExtra(LoginActivity.EXTRA_WORKER_PIN);
 
-        if (workerId == null || workerName == null) {
+        if (workerId == null || workerName == null || workerPin == null) {
             navigateToLogin();
             return;
         }
@@ -79,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         bindViews();
         setupRecyclerView();
         loadWorkDay();
+        loadWorkerDocument();
     }
 
     private void bindViews() {
@@ -89,10 +95,12 @@ public class MainActivity extends AppCompatActivity {
         rvApartments = findViewById(R.id.rv_apartments);
         progressBar = findViewById(R.id.progress_main);
         btnSave = findViewById(R.id.btn_save);
+        btnDocument = findViewById(R.id.btn_document);
         fabAdd = findViewById(R.id.fab_add);
 
         fabAdd.setOnClickListener(v -> showAddApartmentDialog());
         btnSave.setOnClickListener(v -> saveWorkDay());
+        btnDocument.setOnClickListener(v -> openWorkerDocument());
         findViewById(R.id.btn_logout).setOnClickListener(v -> navigateToLogin());
 
         tvWelcome.setText(getString(R.string.welcome, workerName));
@@ -131,6 +139,41 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private WorkerDocument workerDocument;
+
+    private void loadWorkerDocument() {
+        repository.getWorkerDocument(workerId, workerPin, new RepositoryCallback<WorkerDocument>() {
+            @Override
+            public void onSuccess(WorkerDocument document) {
+                runOnUiThread(() -> {
+                    workerDocument = document;
+                    btnDocument.setVisibility(document != null ? View.VISIBLE : View.GONE);
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> btnDocument.setVisibility(View.GONE));
+            }
+        });
+    }
+
+    private void openWorkerDocument() {
+        if (workerDocument == null) {
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse(workerDocument.getUrl()));
+        intent.setType("application/pdf");
+
+        try {
+            startActivity(Intent.createChooser(intent, getString(R.string.open_document)));
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.error_open_document, Toast.LENGTH_LONG).show();
+        }
     }
 
     private void refreshUi() {

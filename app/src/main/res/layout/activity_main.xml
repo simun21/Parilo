@@ -86,6 +86,20 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_document"
+                style="@style/Widget.Parilo.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/view_document"
+                android:visibility="gone"
+                app:backgroundTint="@color/surface"
+                app:strokeColor="@color/golden_yellow"
+                app:strokeWidth="2dp"
+                android:textColor="@color/golden_yellow_dark"
+                tools:visibility="visible" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
