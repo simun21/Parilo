@@ -23,6 +23,7 @@ export default function Layout() {
           <NavLink to="/" end>Dashboard</NavLink>
           <NavLink to="/workers">Workers</NavLink>
           <NavLink to="/entries">Work Entries</NavLink>
+          <NavLink to="/evidence">Evidencija</NavLink>
         </nav>
         <button type="button" className="btn-text logout-btn" onClick={handleLogout}>
           Sign out

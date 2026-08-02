@@ -244,4 +244,49 @@ export const api = {
     }).join('\n');
     return header + csv;
   },
+
+  getMonthlyEvidenceData: async ({ year, month, workerId } = {}) => {
+    const monthStr = String(month).padStart(2, '0');
+    const from = `${year}-${monthStr}-01`;
+    const lastDay = new Date(year, month, 0).getDate();
+    const to = `${year}-${monthStr}-${String(lastDay).padStart(2, '0')}`;
+
+    let workersQuery = supabase
+      .from('workers')
+      .select('id, name, payroll_id, active')
+      .order('name');
+
+    if (workerId) {
+      workersQuery = workersQuery.eq('id', workerId);
+    }
+
+    let workDaysQuery = supabase
+      .from('work_days')
+      .select(`
+        work_date,
+        worker_id,
+        apartment_entries ( apartment_name, hours_spent )
+      `)
+      .gte('work_date', from)
+      .lte('work_date', to);
+
+    if (workerId) {
+      workDaysQuery = workDaysQuery.eq('worker_id', workerId);
+    }
+
+    const [workersRes, workDaysRes] = await Promise.all([
+      workersQuery,
+      workDaysQuery,
+    ]);
+
+    if (workersRes.error) throw new Error(workersRes.error.message);
+    if (workDaysRes.error) throw new Error(workDaysRes.error.message);
+
+    return {
+      workers: workersRes.data || [],
+      workDays: workDaysRes.data || [],
+      year,
+      month,
+    };
+  },
 };

@@ -4,6 +4,7 @@ import { getSession, onAuthChange } from './supabase';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Entries from './pages/Entries';
+import Evidence from './pages/Evidence';
 import Login from './pages/Login';
 import Workers from './pages/Workers';
 
@@ -35,6 +36,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="workers" element={<Workers />} />
         <Route path="entries" element={<Entries />} />
+        <Route path="evidence" element={<Evidence />} />
       </Route>
     </Routes>
   );
