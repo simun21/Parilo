@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import BrandLogo from './BrandLogo';
 
 export default function Layout() {
   const navigate = useNavigate();
@@ -12,13 +13,7 @@ export default function Layout() {
   return (
     <div className="layout">
       <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">P</span>
-          <div>
-            <strong>Parilo</strong>
-            <small>Admin Panel</small>
-          </div>
-        </div>
+        <BrandLogo />
         <nav>
           <NavLink to="/" end>Dashboard</NavLink>
           <NavLink to="/workers">Workers</NavLink>

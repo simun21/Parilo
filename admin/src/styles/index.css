@@ -67,6 +67,42 @@ a {
   font-size: 20px;
 }
 
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo--sm .brand-logo-img {
+  height: 36px;
+}
+
+.brand-logo--md .brand-logo-img {
+  height: 44px;
+}
+
+.brand-logo--lg .brand-logo-img {
+  height: 64px;
+}
+
+.brand-logo-img {
+  height: 44px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+}
+
+.brand-logo-text strong {
+  display: block;
+  font-size: 16px;
+}
+
+.brand-logo-text small {
+  display: block;
+  opacity: 0.75;
+  font-size: 12px;
+}
+
 .brand small {
   display: block;
   opacity: 0.75;
@@ -90,6 +126,12 @@ a {
 .sidebar nav a:hover {
   background: rgba(255, 255, 255, 0.08);
   opacity: 1;
+}
+
+.sidebar nav a.active {
+  background: rgba(255, 197, 38, 0.14);
+  color: var(--yellow);
+  font-weight: 600;
 }
 
 .logout-btn {
@@ -458,49 +500,158 @@ th {
 .evidence-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
+}
+
+.evidence-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: linear-gradient(135deg, #fff9e8 0%, var(--surface) 100%);
+  border-color: rgba(255, 197, 38, 0.35);
+}
+
+.evidence-hint-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--charcoal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.evidence-hint-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.evidence-filters {
+  margin-bottom: 0;
 }
 
 .evidence-meta {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   color: var(--muted);
   font-size: 14px;
+  padding: 0 4px;
 }
 
 .evidence-reports {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 36px;
 }
 
 .evidence-sheet {
+  position: relative;
   background: white;
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 28px;
+  border-radius: 18px;
+  padding: 32px;
+  box-shadow: 0 8px 32px rgba(61, 53, 48, 0.06);
+  overflow: hidden;
+}
+
+.evidence-sheet-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--yellow) 0%, var(--yellow-dark) 100%);
+}
+
+.evidence-header {
+  margin-bottom: 24px;
+}
+
+.evidence-header-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.evidence-logo {
+  height: 72px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.evidence-header-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .evidence-company {
   margin: 0 0 8px;
   font-size: 13px;
   color: var(--muted);
+  line-height: 1.5;
 }
 
 .evidence-title {
-  margin: 0 0 12px;
-  font-size: 18px;
-  letter-spacing: 0.02em;
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
+.evidence-worker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .evidence-worker {
-  margin: 0 0 20px;
+  margin: 0;
   font-size: 15px;
+}
+
+.evidence-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.evidence-modified-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--charcoal);
+  background: rgba(255, 197, 38, 0.25);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.evidence-reset-btn {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.evidence-reset-btn:hover {
+  color: var(--danger);
 }
 
 .evidence-payroll-id {
   color: var(--muted);
   font-weight: 400;
+}
+
+.evidence-table-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
 }
 
 .evidence-table {
@@ -512,22 +663,74 @@ th {
 .evidence-table th,
 .evidence-table td {
   border: 1px solid var(--border);
-  padding: 8px 10px;
+  padding: 0;
   text-align: center;
   vertical-align: middle;
 }
 
 .evidence-table th {
-  background: var(--surface);
+  background: linear-gradient(180deg, #faf7f0 0%, var(--surface) 100%);
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
+  padding: 10px 8px;
 }
 
 .evidence-table td:first-child,
 .evidence-table th:first-child {
   text-align: left;
   white-space: nowrap;
+}
+
+.evidence-date-cell {
+  padding: 8px 12px !important;
+  font-weight: 500;
+  background: rgba(247, 244, 238, 0.5);
+}
+
+.evidence-shift-cell {
+  min-width: 130px;
+}
+
+.evidence-weekend-row .evidence-date-cell {
+  color: var(--muted);
+}
+
+.evidence-modified-row {
+  background: rgba(255, 197, 38, 0.06);
+}
+
+.evidence-cell-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 8px;
+  text-align: center;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  border-radius: 0;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.evidence-table td:first-child .evidence-cell-input,
+.evidence-date-cell {
+  text-align: left;
+}
+
+.evidence-cell-input:hover {
+  background: rgba(255, 197, 38, 0.08);
+}
+
+.evidence-cell-input:focus {
+  outline: none;
+  background: #fffef8;
+  box-shadow: inset 0 0 0 2px var(--yellow);
+}
+
+.evidence-cell-input.is-modified {
+  background: rgba(255, 197, 38, 0.12);
+  font-weight: 500;
 }
 
 .th-sub {
@@ -539,16 +742,17 @@ th {
   display: block;
   font-size: 11px;
   color: var(--muted);
-  margin-top: 2px;
-  max-width: 140px;
+  padding: 0 8px 6px;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .evidence-total-row td {
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface) 0%, #f0ebe0 100%);
   font-size: 14px;
+  padding: 12px 10px !important;
 }
 
 .evidence-signatures {
@@ -556,7 +760,8 @@ th {
   grid-template-columns: 1fr 1fr;
   gap: 32px;
   margin-top: 32px;
-  padding-top: 16px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
   font-size: 14px;
 }
 
@@ -607,9 +812,29 @@ th {
     font-size: 11px;
   }
 
-  .evidence-table th,
-  .evidence-table td {
+  .evidence-table th {
     padding: 6px 8px;
+  }
+
+  .evidence-cell-input {
+    padding: 6px 8px;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .evidence-cell-input.is-modified {
+    background: transparent !important;
+    font-weight: inherit;
+  }
+
+  .evidence-sheet-accent,
+  .evidence-sheet-actions,
+  .evidence-modified-row {
+    background: transparent;
+  }
+
+  .evidence-logo {
+    height: 56px;
   }
 }
 

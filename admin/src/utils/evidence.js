@@ -88,7 +88,9 @@ export function buildWorkerEvidence(worker, year, month, hoursByDate) {
     const shift = deriveShift(hours);
 
     return {
+      iso,
       dateLabel: label,
+      isWeekend: date.getDay() === 0 || date.getDay() === 6,
       firstShift: shift.firstShift,
       secondShift: shift.secondShift || '—',
       breakTime: formatHoursToClock(shift.breakHours),

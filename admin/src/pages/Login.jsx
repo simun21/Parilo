@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import BrandLogo from '../components/BrandLogo';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -26,13 +27,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <form className="login-card card" onSubmit={handleSubmit}>
-        <div className="brand brand-center">
-          <span className="brand-mark">P</span>
-          <div>
-            <strong>Parilo</strong>
-            <small>Admin Panel</small>
-          </div>
-        </div>
+        <BrandLogo className="brand-center" size="lg" />
         <h1>Sign in</h1>
         <p className="muted">Admin access only. Use your Supabase admin account.</p>
         <label>

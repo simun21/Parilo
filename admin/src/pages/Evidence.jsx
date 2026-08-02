@@ -6,69 +6,127 @@ import {
   groupWorkDaysByWorker,
   monthLabel,
 } from '../utils/evidence';
+import {
+  applyRowOverrides,
+  clearOverrides,
+  computeTotalLabel,
+  countModifiedRows,
+  EDITABLE_FIELDS,
+  loadOverrides,
+  saveOverrides,
+} from '../utils/evidenceOverrides';
 
 function currentYearMonth() {
   const d = new Date();
   return { year: d.getFullYear(), month: d.getMonth() + 1 };
 }
 
-function EvidenceSheet({ report }) {
-  const { worker, monthLabel: period, rows, totalLabel } = report;
+function EditableCell({ value, onChange, modified }) {
+  return (
+    <input
+      type="text"
+      className={`evidence-cell-input${modified ? ' is-modified' : ''}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="Uredi ćeliju"
+    />
+  );
+}
+
+function EvidenceSheet({ report, overrides, onCellChange, onReset }) {
+  const { worker, monthLabel: period, rows } = report;
+  const displayRows = rows.map((row) => applyRowOverrides(row, overrides));
+  const totalLabel = computeTotalLabel(displayRows);
+  const modifiedCount = countModifiedRows(overrides);
 
   return (
     <section className="evidence-sheet">
+      <div className="evidence-sheet-accent" aria-hidden="true" />
+
       <header className="evidence-header">
-        <p className="evidence-company">
-          {COMPANY.name}, {COMPANY.address} (OIB: {COMPANY.oib})
-        </p>
-        <h2 className="evidence-title">EVIDENCIJA RADNOG VREMENA — {period}</h2>
-        <p className="evidence-worker">
-          Radnik: <strong>{worker.name}</strong>
-          {worker.payroll_id && (
-            <span className="evidence-payroll-id"> (ID: {worker.payroll_id})</span>
+        <div className="evidence-header-top">
+          <img src="/parilo-logo.png" alt="Parilo" className="evidence-logo" />
+          <div className="evidence-header-info">
+            <p className="evidence-company">
+              {COMPANY.name}, {COMPANY.address} (OIB: {COMPANY.oib})
+            </p>
+            <h2 className="evidence-title">EVIDENCIJA RADNOG VREMENA — {period}</h2>
+          </div>
+        </div>
+        <div className="evidence-worker-row">
+          <p className="evidence-worker">
+            Radnik: <strong>{worker.name}</strong>
+            {worker.payroll_id && (
+              <span className="evidence-payroll-id"> (ID: {worker.payroll_id})</span>
+            )}
+          </p>
+          {modifiedCount > 0 && (
+            <div className="evidence-sheet-actions no-print">
+              <span className="evidence-modified-badge">
+                {modifiedCount} ručn{modifiedCount === 1 ? 'a izmjena' : 'e izmjene'}
+              </span>
+              <button type="button" className="btn-text evidence-reset-btn" onClick={onReset}>
+                Vrati izvorne podatke
+              </button>
+            </div>
           )}
-        </p>
+        </div>
       </header>
 
-      <table className="evidence-table">
-        <thead>
-          <tr>
-            <th>Datum</th>
-            <th>Prva smjena<br /><span className="th-sub">(Od — Do)</span></th>
-            <th>Druga smjena<br /><span className="th-sub">(Od — Do)</span></th>
-            <th>Pauza</th>
-            <th>Redovni rad</th>
-            <th>Prekovremeni</th>
-            <th>Ukupno</th>
-            <th>Neto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.dateLabel}>
-              <td>{row.dateLabel}</td>
-              <td>
-                {row.firstShift}
-                {row.locations.length > 0 && row.firstShift !== 'SLOBODNO' && (
-                  <span className="evidence-locations" title={row.locations.join(', ')}>
-                    {' '}({row.locations.join(', ')})
-                  </span>
-                )}
-              </td>
-              <td>{row.secondShift}</td>
-              <td>{row.breakTime}</td>
-              <td>{row.regularTime}</td>
-              <td>{row.overtimeTime}</td>
-              <td>{row.totalTime}</td>
-              <td>{row.netTime}</td>
+      <div className="evidence-table-wrap">
+        <table className="evidence-table">
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Prva smjena<br /><span className="th-sub">(Od — Do)</span></th>
+              <th>Druga smjena<br /><span className="th-sub">(Od — Do)</span></th>
+              <th>Pauza</th>
+              <th>Redovni rad</th>
+              <th>Prekovremeni</th>
+              <th>Ukupno</th>
+              <th>Neto</th>
             </tr>
-          ))}
-          <tr className="evidence-total-row">
-            <td colSpan={5}><strong>UKUPNO</strong></td>
-            <td colSpan={3}><strong>{totalLabel}</strong></td>
-          </tr>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {displayRows.map((row) => (
+              <tr
+                key={row.iso}
+                className={[
+                  row.isWeekend ? 'evidence-weekend-row' : '',
+                  row.isModified ? 'evidence-modified-row' : '',
+                ].filter(Boolean).join(' ')}
+              >
+                <td className="evidence-date-cell">{row.dateLabel}</td>
+                <td className="evidence-shift-cell">
+                  <EditableCell
+                    value={row.firstShift}
+                    modified={Boolean(overrides?.[row.iso]?.firstShift)}
+                    onChange={(value) => onCellChange(row.iso, 'firstShift', value)}
+                  />
+                  {row.locations.length > 0 && row.firstShift !== 'SLOBODNO' && (
+                    <span className="evidence-locations" title={row.locations.join(', ')}>
+                      ({row.locations.join(', ')})
+                    </span>
+                  )}
+                </td>
+                {EDITABLE_FIELDS.slice(1).map((field) => (
+                  <td key={field}>
+                    <EditableCell
+                      value={row[field]}
+                      modified={Boolean(overrides?.[row.iso]?.[field])}
+                      onChange={(value) => onCellChange(row.iso, field, value)}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr className="evidence-total-row">
+              <td colSpan={5}><strong>UKUPNO</strong></td>
+              <td colSpan={3}><strong>{totalLabel}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <footer className="evidence-signatures">
         <div>
@@ -92,6 +150,7 @@ export default function Evidence() {
   const [allWorkers, setAllWorkers] = useState([]);
   const [workers, setWorkers] = useState([]);
   const [workDays, setWorkDays] = useState([]);
+  const [overridesByWorker, setOverridesByWorker] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -117,6 +176,14 @@ export default function Evidence() {
     loadData();
   }, [year, month, workerId]);
 
+  useEffect(() => {
+    const loaded = {};
+    for (const worker of workers) {
+      loaded[worker.id] = loadOverrides(worker.id, year, month);
+    }
+    setOverridesByWorker(loaded);
+  }, [workers, year, month]);
+
   const reports = useMemo(() => {
     const grouped = groupWorkDaysByWorker(workDays);
     return workers.map((worker) => {
@@ -135,6 +202,22 @@ export default function Evidence() {
     'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac',
   ];
 
+  function handleCellChange(workerReportId, iso, field, value) {
+    setOverridesByWorker((prev) => {
+      const workerOverrides = { ...(prev[workerReportId] || {}) };
+      const rowOverrides = { ...(workerOverrides[iso] || {}) };
+      rowOverrides[field] = value;
+      workerOverrides[iso] = rowOverrides;
+      saveOverrides(workerReportId, year, month, workerOverrides);
+      return { ...prev, [workerReportId]: workerOverrides };
+    });
+  }
+
+  function handleResetWorker(workerReportId) {
+    clearOverrides(workerReportId, year, month);
+    setOverridesByWorker((prev) => ({ ...prev, [workerReportId]: {} }));
+  }
+
   function handlePrint() {
     window.print();
   }
@@ -145,7 +228,7 @@ export default function Evidence() {
         <div>
           <h1>Evidencija radnog vremena</h1>
           <p className="muted">
-            Mjesečni pregled i ispis evidencije po radniku — format kao službena tablica.
+            Mjesečni pregled, ručno uređivanje i ispis evidencije po radniku.
           </p>
         </div>
         <button type="button" className="btn-primary" onClick={handlePrint} disabled={loading || reports.length === 0}>
@@ -153,7 +236,18 @@ export default function Evidence() {
         </button>
       </header>
 
-      <div className="card filters-card no-print">
+      <div className="evidence-hint card no-print">
+        <span className="evidence-hint-icon" aria-hidden="true">✎</span>
+        <div>
+          <strong>Ručno uređivanje</strong>
+          <p className="muted evidence-hint-text">
+            Kliknite bilo koju ćeliju u tablici za izmjenu podataka. Promjene se automatski spremaju
+            u pregledniku i uključene su u ispis.
+          </p>
+        </div>
+      </div>
+
+      <div className="card filters-card evidence-filters no-print">
         <label>
           Godina
           <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -198,7 +292,13 @@ export default function Evidence() {
       ) : (
         <div className="evidence-reports">
           {reports.map((report) => (
-            <EvidenceSheet key={report.worker.id} report={report} />
+            <EvidenceSheet
+              key={report.worker.id}
+              report={report}
+              overrides={overridesByWorker[report.worker.id] || {}}
+              onCellChange={(iso, field, value) => handleCellChange(report.worker.id, iso, field, value)}
+              onReset={() => handleResetWorker(report.worker.id)}
+            />
           ))}
         </div>
       )}
