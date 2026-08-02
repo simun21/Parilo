@@ -1,0 +1,132 @@
+const DAY_NAMES = ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'];
+
+const MONTH_NAMES = [
+  'Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj',
+  'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac',
+];
+
+export const COMPANY = {
+  name: 'PARILO d.o.o.',
+  address: 'Ulica Ante Starčevića 23, 20260 Korčula',
+  oib: '25870525863',
+  director: 'Nikola Granić',
+};
+
+export function monthLabel(year, month) {
+  return `${MONTH_NAMES[month - 1]} ${year}.`;
+}
+
+export function formatHoursToClock(hours) {
+  const totalMinutes = Math.round(Math.max(0, hours) * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function formatTotalHours(hours) {
+  const totalMinutes = Math.round(Math.max(0, hours) * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return `${h}:${String(m).padStart(2, '0')} h`;
+}
+
+function addMinutesToTime(startHour, startMin, addMinutes) {
+  const total = startHour * 60 + startMin + addMinutes;
+  const h = Math.floor(total / 60) % 24;
+  const m = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function deriveShift(hours) {
+  if (hours <= 0) {
+    return {
+      firstShift: 'SLOBODNO',
+      secondShift: '',
+      breakHours: 0,
+      regularHours: 0,
+      overtimeHours: 0,
+      totalHours: 0,
+    };
+  }
+
+  const breakHours = hours >= 8 ? 0.5 : (hours > 4 ? 0.5 : 0);
+  const endTime = addMinutesToTime(8, 0, Math.round((hours + breakHours) * 60));
+  const regularHours = Math.min(hours, 8);
+  const overtimeHours = Math.max(0, hours - 8);
+
+  return {
+    firstShift: `08:00 - ${endTime}`,
+    secondShift: '',
+    breakHours,
+    regularHours,
+    overtimeHours,
+    totalHours: hours,
+  };
+}
+
+export function buildMonthDays(year, month) {
+  const days = [];
+  const count = new Date(year, month, 0).getDate();
+  for (let day = 1; day <= count; day += 1) {
+    const date = new Date(year, month - 1, day);
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    days.push({
+      iso,
+      label: `${DAY_NAMES[date.getDay()]}, ${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.`,
+    });
+  }
+  return days;
+}
+
+export function buildWorkerEvidence(worker, year, month, hoursByDate) {
+  const days = buildMonthDays(year, month);
+  let totalHours = 0;
+
+  const rows = days.map(({ iso, label }) => {
+    const hours = Number(hoursByDate[iso] || 0);
+    totalHours += hours;
+    const shift = deriveShift(hours);
+
+    return {
+      dateLabel: label,
+      firstShift: shift.firstShift,
+      secondShift: shift.secondShift || '—',
+      breakTime: formatHoursToClock(shift.breakHours),
+      regularTime: formatHoursToClock(shift.regularHours),
+      overtimeTime: formatHoursToClock(shift.overtimeHours),
+      totalTime: formatHoursToClock(shift.totalHours),
+      netTime: formatHoursToClock(shift.totalHours),
+      locations: hoursByDate[`${iso}_locations`] || [],
+    };
+  });
+
+  return {
+    worker,
+    monthLabel: monthLabel(year, month),
+    rows,
+    totalHours,
+    totalLabel: formatTotalHours(totalHours),
+  };
+}
+
+export function groupWorkDaysByWorker(workDays) {
+  const map = {};
+
+  for (const day of workDays || []) {
+    const workerId = day.worker_id;
+    if (!map[workerId]) map[workerId] = {};
+
+    const entries = day.apartment_entries || [];
+    const dayHours = entries.reduce((sum, e) => sum + Number(e.hours_spent || 0), 0);
+    map[workerId][day.work_date] = (map[workerId][day.work_date] || 0) + dayHours;
+
+    const locations = entries
+      .filter((e) => Number(e.hours_spent) > 0)
+      .map((e) => e.apartment_name);
+    if (locations.length > 0) {
+      map[workerId][`${day.work_date}_locations`] = locations;
+    }
+  }
+
+  return map;
+}
