@@ -73,6 +73,7 @@ export function buildMonthDays(year, month) {
     days.push({
       iso,
       label: `${DAY_NAMES[date.getDay()]}, ${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.`,
+      isWeekend: date.getDay() === 0 || date.getDay() === 6,
     });
   }
   return days;
@@ -82,7 +83,7 @@ export function buildWorkerEvidence(worker, year, month, hoursByDate) {
   const days = buildMonthDays(year, month);
   let totalHours = 0;
 
-  const rows = days.map(({ iso, label }) => {
+  const rows = days.map(({ iso, label, isWeekend }) => {
     const hours = Number(hoursByDate[iso] || 0);
     totalHours += hours;
     const shift = deriveShift(hours);
@@ -90,7 +91,7 @@ export function buildWorkerEvidence(worker, year, month, hoursByDate) {
     return {
       iso,
       dateLabel: label,
-      isWeekend: date.getDay() === 0 || date.getDay() === 6,
+      isWeekend,
       firstShift: shift.firstShift,
       secondShift: shift.secondShift || '—',
       breakTime: formatHoursToClock(shift.breakHours),

@@ -26,7 +26,7 @@ function EditableCell({ value, onChange, modified }) {
     <input
       type="text"
       className={`evidence-cell-input${modified ? ' is-modified' : ''}`}
-      value={value}
+      value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
       aria-label="Uredi ćeliju"
     />
