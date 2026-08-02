@@ -44,15 +44,10 @@ function EvidenceSheet({ report, overrides, onCellChange, onReset }) {
       <div className="evidence-sheet-accent" aria-hidden="true" />
 
       <header className="evidence-header">
-        <div className="evidence-header-top">
-          <img src="/parilo-logo.png" alt="Parilo" className="evidence-logo" />
-          <div className="evidence-header-info">
-            <p className="evidence-company">
-              {COMPANY.name}, {COMPANY.address} (OIB: {COMPANY.oib})
-            </p>
-            <h2 className="evidence-title">EVIDENCIJA RADNOG VREMENA — {period}</h2>
-          </div>
-        </div>
+        <p className="evidence-company">
+          {COMPANY.name}, {COMPANY.address} (OIB: {COMPANY.oib})
+        </p>
+        <h2 className="evidence-title">EVIDENCIJA RADNOG VREMENA — {period}</h2>
         <div className="evidence-worker-row">
           <p className="evidence-worker">
             Radnik: <strong>{worker.name}</strong>
@@ -104,7 +99,7 @@ function EvidenceSheet({ report, overrides, onCellChange, onReset }) {
                     onChange={(value) => onCellChange(row.iso, 'firstShift', value)}
                   />
                   {row.locations.length > 0 && row.firstShift !== 'SLOBODNO' && (
-                    <span className="evidence-locations" title={row.locations.join(', ')}>
+                    <span className="evidence-locations no-print" title={row.locations.join(', ')}>
                       ({row.locations.join(', ')})
                     </span>
                   )}
