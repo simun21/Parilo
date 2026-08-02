@@ -21,15 +21,26 @@
     <string name="save_day">Save day</string>
     <string name="logout">Sign out</string>
     <string name="view_document">View my document</string>
+    <string name="view_documents">View my documents (%1$d)</string>
+    <string name="choose_document">Choose document</string>
     <string name="open_document">Open document</string>
     <string name="error_open_document">No app found to open PDF. Install a PDF viewer.</string>
+    <string name="error_document_download">Could not load document. Please try again.</string>
+    <string name="loading_document">Loading document…</string>
 
     <!-- Dialog -->
     <string name="dialog_title">New entry</string>
     <string name="apartment_name">Location name</string>
     <string name="apartment_name_hint">e.g. Hotel Aurora – room 204</string>
-    <string name="hours_spent">Hours worked</string>
-    <string name="hours_hint">e.g. 2.5</string>
+    <string name="work_time_label">Work time</string>
+    <string name="start_time">Start</string>
+    <string name="end_time">End</string>
+    <string name="time_picker_start_title">Start time</string>
+    <string name="time_picker_end_title">End time</string>
+    <string name="time_separator">–</string>
+    <string name="calculated_hours_placeholder">Select start and end time</string>
+    <string name="calculated_hours">Duration: %1$s h</string>
+    <string name="entry_time_range">%1$s – %2$s · %3$s h</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Add</string>
     <string name="delete_entry">Delete entry</string>
@@ -43,5 +54,6 @@
     <string name="error_config">Supabase is not configured. Check local.properties.</string>
     <string name="error_save">Save failed. Please try again.</string>
     <string name="validation_apartment">Enter a location name</string>
-    <string name="validation_hours">Enter a valid number of hours (e.g. 1.5)</string>
+    <string name="validation_time">Select start and end time</string>
+    <string name="validation_time_order">End time must be after start time</string>
 </resources>

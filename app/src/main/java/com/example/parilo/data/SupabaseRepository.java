@@ -20,11 +20,15 @@ import com.example.parilo.model.WorkerDocument;
 import com.example.parilo.BuildConfig;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
 import retrofit2.Response;
 
 public class SupabaseRepository {
@@ -32,6 +36,7 @@ public class SupabaseRepository {
     private static SupabaseRepository instance;
 
     private final SupabaseApi api;
+    private final OkHttpClient httpClient = new OkHttpClient();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private SupabaseRepository() {
@@ -139,10 +144,10 @@ public class SupabaseRepository {
         });
     }
 
-    public void getWorkerDocument(String workerId, String pin, RepositoryCallback<WorkerDocument> callback) {
+    public void getWorkerDocuments(String workerId, String pin, RepositoryCallback<List<WorkerDocument>> callback) {
         executor.execute(() -> {
             try {
-                Response<List<GetWorkerDocumentResponse>> response = api.getWorkerDocument(
+                Response<List<GetWorkerDocumentResponse>> response = api.getWorkerDocuments(
                         new GetWorkerDocumentRequest(workerId, pin)
                 ).execute();
 
@@ -152,14 +157,7 @@ public class SupabaseRepository {
                 }
 
                 if (response.body() == null || response.body().isEmpty()) {
-                    callback.onSuccess(null);
-                    return;
-                }
-
-                GetWorkerDocumentResponse dto = response.body().get(0);
-                String path = dto.getDocumentPath();
-                if (path == null || path.isEmpty()) {
-                    callback.onSuccess(null);
+                    callback.onSuccess(new ArrayList<>());
                     return;
                 }
 
@@ -167,13 +165,54 @@ public class SupabaseRepository {
                 if (baseUrl.endsWith("/")) {
                     baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
                 }
-                String url = baseUrl + "/storage/v1/object/public/worker-documents/" + path;
-                String name = dto.getDocumentName() != null ? dto.getDocumentName() : "document.pdf";
-                callback.onSuccess(new WorkerDocument(url, name));
+
+                List<WorkerDocument> documents = new ArrayList<>();
+                for (GetWorkerDocumentResponse dto : response.body()) {
+                    String path = dto.getDocumentPath();
+                    if (path == null || path.isEmpty()) {
+                        continue;
+                    }
+                    String encodedPath = encodeStoragePath(path);
+                    String url = baseUrl + "/storage/v1/object/public/worker-documents/" + encodedPath;
+                    String name = dto.getDocumentName() != null ? dto.getDocumentName() : "document.pdf";
+                    documents.add(new WorkerDocument(url, name));
+                }
+
+                callback.onSuccess(documents);
             } catch (IOException e) {
                 callback.onError(e.getMessage() != null ? e.getMessage() : "Network error");
             }
         });
+    }
+
+    public void downloadDocument(String url, RepositoryCallback<byte[]> callback) {
+        executor.execute(() -> {
+            try {
+                Request request = new Request.Builder().url(url).build();
+                okhttp3.Response response = httpClient.newCall(request).execute();
+
+                if (!response.isSuccessful() || response.body() == null) {
+                    callback.onError("API error: " + response.code());
+                    return;
+                }
+
+                callback.onSuccess(response.body().bytes());
+            } catch (IOException e) {
+                callback.onError(e.getMessage() != null ? e.getMessage() : "Network error");
+            }
+        });
+    }
+
+    private static String encodeStoragePath(String path) {
+        String[] segments = path.split("/");
+        StringBuilder encoded = new StringBuilder();
+        for (int i = 0; i < segments.length; i++) {
+            if (i > 0) {
+                encoded.append('/');
+            }
+            encoded.append(URLEncoder.encode(segments[i], StandardCharsets.UTF_8).replace("+", "%20"));
+        }
+        return encoded.toString();
     }
 }
 

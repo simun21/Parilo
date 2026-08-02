@@ -49,10 +49,22 @@ public class ApartmentEntryAdapter extends RecyclerView.Adapter<ApartmentEntryAd
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         ApartmentEntry entry = entries.get(position);
         holder.tvApartmentName.setText(entry.getApartmentName());
-        holder.tvHours.setText(holder.itemView.getContext().getString(
-                R.string.hours_format,
-                formatHours(entry.getHoursSpent())
-        ));
+
+        String hoursText = formatHours(entry.getHoursSpent());
+        if (entry.getStartTime() != null && entry.getEndTime() != null) {
+            holder.tvHours.setText(holder.itemView.getContext().getString(
+                    R.string.entry_time_range,
+                    entry.getStartTime(),
+                    entry.getEndTime(),
+                    hoursText
+            ));
+        } else {
+            holder.tvHours.setText(holder.itemView.getContext().getString(
+                    R.string.hours_format,
+                    hoursText
+            ));
+        }
+
         holder.btnDelete.setOnClickListener(v -> {
             if (deleteListener != null) {
                 deleteListener.onDelete(entry);

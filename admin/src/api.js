@@ -48,6 +48,7 @@ export const api = {
         id,
         name,
         pin_hash,
+        payroll_id,
         active,
         created_at,
         worker_documents ( id, document_path, document_name, created_at )
@@ -57,21 +58,34 @@ export const api = {
     return data;
   },
 
-  createWorker: async ({ name, pin, active = true }) => {
+  createWorker: async ({ name, pin, payroll_id, active = true }) => {
+    const payload = {
+      name: name.trim(),
+      pin_hash: pin.trim(),
+      active,
+    };
+    if (payroll_id !== undefined && payroll_id !== null && String(payroll_id).trim() !== '') {
+      payload.payroll_id = String(payroll_id).trim();
+    }
+
     const { data, error } = await supabase
       .from('workers')
-      .insert({ name: name.trim(), pin_hash: pin.trim(), active })
+      .insert(payload)
       .select()
       .single();
     if (error) throw new Error(error.message);
     return data;
   },
 
-  updateWorker: async (id, { name, pin, active }) => {
+  updateWorker: async (id, { name, pin, payroll_id, active }) => {
     const updates = {};
     if (name !== undefined) updates.name = name.trim();
     if (pin !== undefined) updates.pin_hash = pin.trim();
     if (active !== undefined) updates.active = active;
+    if (payroll_id !== undefined) {
+      const trimmed = String(payroll_id).trim();
+      updates.payroll_id = trimmed === '' ? null : trimmed;
+    }
 
     const { data, error } = await supabase
       .from('workers')
@@ -81,6 +95,13 @@ export const api = {
       .single();
     if (error) throw new Error(error.message);
     return data;
+  },
+
+  getWorkerDocumentUrl: (documentPath) => {
+    const { data } = supabase.storage
+      .from(WORKER_DOCS_BUCKET)
+      .getPublicUrl(documentPath);
+    return data.publicUrl;
   },
 
   uploadWorkerDocument: async (workerId, file) => {
@@ -177,7 +198,7 @@ export const api = {
         work_days (
           work_date,
           worker_id,
-          workers ( id, name )
+          workers ( id, name, payroll_id )
         )
       `)
       .order('created_at', { ascending: false });
@@ -207,6 +228,7 @@ export const api = {
       id: entry.id,
       worker: entry.work_days?.workers?.name || 'Unknown',
       workerId: entry.work_days?.workers?.id,
+      payrollId: entry.work_days?.workers?.payroll_id || '',
       date: entry.work_days?.work_date,
       location: entry.apartment_name,
       hours: Number(entry.hours_spent),
@@ -215,8 +237,11 @@ export const api = {
 
   exportCsv: async (params) => {
     const rows = await api.getEntries(params);
-    const header = 'Worker,Date,Location,Hours\n';
-    const csv = rows.map((r) => `"${r.worker}","${r.date}","${r.location}",${r.hours}`).join('\n');
+    const header = 'Payroll ID,Worker,Date,Location,Hours\n';
+    const csv = rows.map((r) => {
+      const payrollId = r.payrollId || '';
+      return `"${payrollId}","${r.worker}","${r.date}","${r.location}",${r.hours}`;
+    }).join('\n');
     return header + csv;
   },
 };
