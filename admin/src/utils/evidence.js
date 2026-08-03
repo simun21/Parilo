@@ -37,6 +37,54 @@ function addMinutesToTime(startHour, startMin, addMinutes) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+export function parseShiftDuration(shiftStr) {
+  if (!shiftStr || shiftStr === '—' || shiftStr === 'SLOBODNO') return 0;
+  const match = String(shiftStr).trim().match(/(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return 0;
+  const startMinutes = Number(match[1]) * 60 + Number(match[2]);
+  let endMinutes = Number(match[3]) * 60 + Number(match[4]);
+  if (endMinutes <= startMinutes) endMinutes += 24 * 60;
+  return (endMinutes - startMinutes) / 60;
+}
+
+export function recalculateFromShifts(firstShift, secondShift) {
+  if (firstShift === 'SLOBODNO') {
+    return {
+      breakTime: formatHoursToClock(0),
+      regularTime: formatHoursToClock(0),
+      overtimeTime: formatHoursToClock(0),
+      totalTime: formatHoursToClock(0),
+      netTime: formatHoursToClock(0),
+    };
+  }
+
+  const firstHours = parseShiftDuration(firstShift);
+  const secondHours = parseShiftDuration(secondShift);
+
+  if (firstHours === 0 && secondHours === 0) {
+    return {
+      breakTime: formatHoursToClock(0),
+      regularTime: formatHoursToClock(0),
+      overtimeTime: formatHoursToClock(0),
+      totalTime: formatHoursToClock(0),
+      netTime: formatHoursToClock(0),
+    };
+  }
+
+  const totalHours = firstHours + secondHours;
+  const breakHours = totalHours > 4 ? 0.5 : 0;
+  const regularHours = Math.min(totalHours, 8);
+  const overtimeHours = Math.max(0, totalHours - 8);
+
+  return {
+    breakTime: formatHoursToClock(breakHours),
+    regularTime: formatHoursToClock(regularHours),
+    overtimeTime: formatHoursToClock(overtimeHours),
+    totalTime: formatHoursToClock(totalHours),
+    netTime: formatHoursToClock(totalHours),
+  };
+}
+
 function deriveShift(hours) {
   if (hours <= 0) {
     return {

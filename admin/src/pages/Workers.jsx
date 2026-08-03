@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const emptyForm = { name: '', pin: '', payroll_id: '', active: true };
 
@@ -54,6 +55,7 @@ function DocumentList({ documents, pendingFiles, onRemove, onRemovePending, show
 }
 
 export default function Workers() {
+  const { t } = useLanguage();
   const [workers, setWorkers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [pdfFiles, setPdfFiles] = useState([]);
@@ -205,15 +207,15 @@ export default function Workers() {
   return (
     <div>
       <header className="page-header">
-        <h1>Workers</h1>
-        <p className="muted">Add employees, manage PIN codes, and attach required PDF documents.</p>
+        <h1>{t.workers.title}</h1>
+        <p className="muted">{t.workers.subtitle}</p>
       </header>
 
       {error && <p className="error">{error}</p>}
 
       <div className="two-col">
         <form className="card form-card" onSubmit={handleAddSubmit}>
-          <h2>Add worker</h2>
+          <h2>{t.workers.addWorker}</h2>
           <label>
             Full name
             <input
@@ -279,8 +281,8 @@ export default function Workers() {
 
         <div className="card table-card">
           <div className="table-card-header">
-            <h2>All workers</h2>
-            <p className="muted table-hint">Double-click a row to edit</p>
+            <h2>{t.workers.allWorkers}</h2>
+            <p className="muted table-hint">{t.workers.tableHint}</p>
           </div>
           {loading ? (
             <p className="muted">Loading…</p>

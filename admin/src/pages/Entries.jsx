@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -11,6 +12,7 @@ function monthStartIso() {
 }
 
 export default function Entries() {
+  const { t } = useLanguage();
   const [entries, setEntries] = useState([]);
   const [workers, setWorkers] = useState([]);
   const [filters, setFilters] = useState({
@@ -68,17 +70,17 @@ export default function Entries() {
     <div>
       <header className="page-header row-header">
         <div>
-          <h1>Work Entries</h1>
-          <p className="muted">Track all locations and hours submitted by workers.</p>
+          <h1>{t.entries.title}</h1>
+          <p className="muted">{t.entries.subtitle}</p>
         </div>
         <button type="button" className="btn-primary" onClick={handleExport}>
-          Export CSV
+          {t.entries.exportCsv}
         </button>
       </header>
 
       <div className="card filters-card">
         <label>
-          From
+          {t.entries.from}
           <input
             type="date"
             value={filters.from}
@@ -86,7 +88,7 @@ export default function Entries() {
           />
         </label>
         <label>
-          To
+          {t.entries.to}
           <input
             type="date"
             value={filters.to}
@@ -94,19 +96,19 @@ export default function Entries() {
           />
         </label>
         <label>
-          Worker
+          {t.entries.worker}
           <select
             value={filters.workerId}
             onChange={(e) => setFilters({ ...filters, workerId: e.target.value })}
           >
-            <option value="">All workers</option>
+            <option value="">{t.entries.allWorkers}</option>
             {workers.map((w) => (
               <option key={w.id} value={w.id}>{w.name}</option>
             ))}
           </select>
         </label>
         <button type="button" className="btn-secondary" onClick={loadData}>
-          Apply filters
+          {t.entries.apply}
         </button>
       </div>
 
@@ -114,21 +116,21 @@ export default function Entries() {
 
       <div className="card table-card">
         <div className="table-meta">
-          <span>{entries.length} entries</span>
-          <strong>{Math.round(totalHours * 10) / 10} h total</strong>
+          <span>{entries.length} {t.entries.entries}</span>
+          <strong>{Math.round(totalHours * 10) / 10} h {t.entries.total.toLowerCase()}</strong>
         </div>
         {loading ? (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t.entries.loading}</p>
         ) : entries.length === 0 ? (
-          <p className="muted">No entries for selected period.</p>
+          <p className="muted">{t.entries.noEntries}</p>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Worker</th>
-                <th>Date</th>
-                <th>Location</th>
-                <th>Hours</th>
+                <th>{t.entries.worker}</th>
+                <th>{t.entries.date}</th>
+                <th>{t.entries.location}</th>
+                <th>{t.entries.hours}</th>
               </tr>
             </thead>
             <tbody>

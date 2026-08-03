@@ -1,4 +1,5 @@
 const STORAGE_PREFIX = 'parilo-evidence-overrides';
+const WORK_LOCATION_PREFIX = 'parilo-evidence-work-location';
 
 export const EDITABLE_FIELDS = [
   'firstShift',
@@ -59,4 +60,20 @@ export function computeTotalLabel(rows) {
 
 export function countModifiedRows(overrides) {
   return Object.keys(overrides || {}).length;
+}
+
+function workLocationKey(workerId, year, month) {
+  return `${WORK_LOCATION_PREFIX}:${workerId}:${year}:${month}`;
+}
+
+export function loadWorkLocation(workerId, year, month, fallback = '') {
+  try {
+    return localStorage.getItem(workLocationKey(workerId, year, month)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveWorkLocation(workerId, year, month, location) {
+  localStorage.setItem(workLocationKey(workerId, year, month), location);
 }
