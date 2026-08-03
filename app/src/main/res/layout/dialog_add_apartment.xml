@@ -36,8 +36,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="@string/work_time_label"
-        android:textColor="@color/text_secondary"
-        android:textSize="13sp" />
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -50,19 +51,16 @@
             android:id="@+id/btn_start_time"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="72dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:text="@string/start_time"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
             app:strokeColor="@color/charcoal" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
+            android:layout_marginHorizontal="8dp"
             android:text="@string/time_separator"
             android:textColor="@color/text_secondary"
             android:textSize="16sp" />
@@ -71,13 +69,10 @@
             android:id="@+id/btn_end_time"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="72dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
             android:text="@string/end_time"
             android:textColor="@color/text_primary"
-            android:textSize="22sp"
             app:strokeColor="@color/charcoal" />
     </LinearLayout>
 
@@ -88,15 +83,14 @@
         android:layout_marginTop="12dp"
         android:text="@string/calculated_hours_placeholder"
         android:textColor="@color/golden_yellow_dark"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:textSize="14sp" />
 
     <TextView
         android:id="@+id/tv_time_error"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="@android:color/holo_red_dark"
+        android:textColor="@color/error"
         android:textSize="13sp"
         android:visibility="gone" />
 

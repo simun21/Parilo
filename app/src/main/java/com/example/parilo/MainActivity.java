@@ -3,7 +3,11 @@ package com.example.parilo;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.parilo.data.RepositoryCallback;
 import com.example.parilo.data.SupabaseRepository;
+import com.example.parilo.model.ShiftLocationEntry;
 import com.example.parilo.model.WorkDay;
 import com.example.parilo.model.WorkerDocument;
 import com.google.android.material.button.MaterialButton;
@@ -149,16 +154,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         cbDayOff.setChecked(currentWorkDay.isDayOff());
-        firstShiftUi.populate(
-                currentWorkDay.getFirstShiftLocation(),
-                currentWorkDay.getFirstShiftStart(),
-                currentWorkDay.getFirstShiftEnd()
-        );
-        secondShiftUi.populate(
-                currentWorkDay.getSecondShiftLocation(),
-                currentWorkDay.getSecondShiftStart(),
-                currentWorkDay.getSecondShiftEnd()
-        );
+        firstShiftUi.populate(currentWorkDay.getFirstShiftEntries());
+        secondShiftUi.populate(currentWorkDay.getSecondShiftEntries());
         updateShiftSectionsEnabled();
     }
 
@@ -274,9 +271,14 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        tvTotalHours.setText(getString(R.string.total_hours, formatHours(currentWorkDay.getTotalHours())));
-        firstShiftUi.updateHoursLabel();
-        secondShiftUi.updateHoursLabel();
+        tvTotalHours.setText(getString(R.string.total_hours, formatHours(calculateDisplayTotalHours())));
+    }
+
+    private double calculateDisplayTotalHours() {
+        if (cbDayOff.isChecked()) {
+            return 0;
+        }
+        return firstShiftUi.getCalculatedHours() + secondShiftUi.getCalculatedHours();
     }
 
     private void applyFieldsToWorkDay() {
@@ -287,12 +289,7 @@ public class MainActivity extends AppCompatActivity {
         currentWorkDay.setDayOff(cbDayOff.isChecked());
 
         if (currentWorkDay.isDayOff()) {
-            currentWorkDay.setFirstShiftStart(null);
-            currentWorkDay.setFirstShiftEnd(null);
-            currentWorkDay.setFirstShiftLocation(null);
-            currentWorkDay.setSecondShiftStart(null);
-            currentWorkDay.setSecondShiftEnd(null);
-            currentWorkDay.setSecondShiftLocation(null);
+            currentWorkDay.clearShiftEntries();
             return;
         }
 
@@ -399,27 +396,177 @@ public class MainActivity extends AppCompatActivity {
     private class ShiftUi {
         private final View root;
         private final TextView title;
+        private final LinearLayout locationsContainer;
+        private final MaterialButton btnAddLocation;
+        private final TextView tvHours;
+        private final TextView tvError;
+        private final List<LocationRowUi> rows = new ArrayList<>();
+
+        ShiftUi(View root, String titleText) {
+            this.root = root;
+            title = root.findViewById(R.id.tv_shift_title);
+            locationsContainer = root.findViewById(R.id.locations_container);
+            btnAddLocation = root.findViewById(R.id.btn_add_location);
+            tvHours = root.findViewById(R.id.tv_shift_hours);
+            tvError = root.findViewById(R.id.tv_shift_error);
+
+            title.setText(titleText);
+            btnAddLocation.setOnClickListener(v -> {
+                addRow(null);
+                refreshUi();
+            });
+            addRow(null);
+        }
+
+        void populate(List<ShiftLocationEntry> entries) {
+            clearRows();
+            if (entries == null || entries.isEmpty()) {
+                addRow(null);
+            } else {
+                for (ShiftLocationEntry entry : entries) {
+                    addRow(entry);
+                }
+            }
+            updateHoursLabel();
+        }
+
+        void clearRows() {
+            for (LocationRowUi row : rows) {
+                row.remove();
+            }
+            rows.clear();
+        }
+
+        void addRow(ShiftLocationEntry entry) {
+            LocationRowUi row = new LocationRowUi(this, locationsContainer, this::onRowChanged);
+            if (entry != null) {
+                row.populate(entry);
+            }
+            rows.add(row);
+            updateRemoveButtons();
+        }
+
+        void removeRow(LocationRowUi row) {
+            if (rows.size() <= 1) {
+                row.reset();
+                onRowChanged();
+                return;
+            }
+            row.remove();
+            rows.remove(row);
+            updateRemoveButtons();
+            onRowChanged();
+        }
+
+        void onRowChanged() {
+            tvError.setVisibility(View.GONE);
+            updateHoursLabel();
+            refreshUi();
+        }
+
+        void updateRemoveButtons() {
+            boolean canRemove = rows.size() > 1;
+            for (LocationRowUi row : rows) {
+                row.setRemoveVisible(canRemove);
+            }
+        }
+
+        void resetTimes() {
+            for (LocationRowUi row : rows) {
+                row.reset();
+            }
+            tvError.setVisibility(View.GONE);
+            updateHoursLabel();
+        }
+
+        void setEnabled(boolean enabled) {
+            root.setAlpha(enabled ? 1f : 0.5f);
+            btnAddLocation.setEnabled(enabled);
+            for (LocationRowUi row : rows) {
+                row.setEnabled(enabled);
+            }
+        }
+
+        boolean hasData() {
+            for (LocationRowUi row : rows) {
+                if (row.hasData()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        boolean validate(boolean requiredIfPartial) {
+            tvError.setVisibility(View.GONE);
+
+            for (LocationRowUi row : rows) {
+                int errorRes = row.validateAndGetError();
+                if (errorRes != 0) {
+                    tvError.setText(errorRes);
+                    tvError.setVisibility(View.VISIBLE);
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        void applyToWorkDay(WorkDay workDay, boolean first) {
+            List<ShiftLocationEntry> entries = new ArrayList<>();
+            for (LocationRowUi row : rows) {
+                ShiftLocationEntry entry = row.toEntry();
+                if (entry != null) {
+                    entries.add(entry);
+                }
+            }
+
+            if (first) {
+                workDay.setFirstShiftEntries(entries);
+            } else {
+                workDay.setSecondShiftEntries(entries);
+            }
+        }
+
+        void updateHoursLabel() {
+            tvError.setVisibility(View.GONE);
+            double total = getCalculatedHours();
+            if (total <= 0) {
+                tvHours.setText(R.string.shift_total_placeholder);
+                return;
+            }
+            tvHours.setText(getString(R.string.shift_total_hours, formatHours(total)));
+        }
+
+        double getCalculatedHours() {
+            double total = 0;
+            for (LocationRowUi row : rows) {
+                total += row.getCalculatedHours();
+            }
+            return total;
+        }
+    }
+
+    private class LocationRowUi {
+        private final View rowView;
         private final TextInputEditText locationInput;
         private final MaterialButton btnStart;
         private final MaterialButton btnEnd;
-        private final TextView tvHours;
-        private final TextView tvError;
+        private final ImageButton btnRemove;
+        private final Runnable onChanged;
 
         private int startHour = -1;
         private int startMinute = -1;
         private int endHour = -1;
         private int endMinute = -1;
 
-        ShiftUi(View root, String titleText) {
-            this.root = root;
-            title = root.findViewById(R.id.tv_shift_title);
-            locationInput = root.findViewById(R.id.et_location);
-            btnStart = root.findViewById(R.id.btn_start_time);
-            btnEnd = root.findViewById(R.id.btn_end_time);
-            tvHours = root.findViewById(R.id.tv_shift_hours);
-            tvError = root.findViewById(R.id.tv_shift_error);
-
-            title.setText(titleText);
+        LocationRowUi(ShiftUi owner, ViewGroup container, Runnable onChanged) {
+            this.onChanged = onChanged;
+            rowView = LayoutInflater.from(container.getContext())
+                    .inflate(R.layout.layout_shift_location_row, container, false);
+            locationInput = rowView.findViewById(R.id.et_location);
+            btnStart = rowView.findViewById(R.id.btn_start_time);
+            btnEnd = rowView.findViewById(R.id.btn_end_time);
+            btnRemove = rowView.findViewById(R.id.btn_remove_location);
 
             btnStart.setOnClickListener(v -> showTimePicker(
                     R.string.time_picker_start_title,
@@ -429,7 +576,7 @@ public class MainActivity extends AppCompatActivity {
                         startHour = hour;
                         startMinute = minute;
                         btnStart.setText(formatTime(hour, minute));
-                        updateHoursLabel();
+                        onChanged.run();
                     }
             ));
 
@@ -441,143 +588,130 @@ public class MainActivity extends AppCompatActivity {
                         endHour = hour;
                         endMinute = minute;
                         btnEnd.setText(formatTime(hour, minute));
-                        updateHoursLabel();
+                        onChanged.run();
                     }
             ));
+
+            btnRemove.setOnClickListener(v -> owner.removeRow(this));
+
+            container.addView(rowView);
         }
 
-        void populate(String location, String start, String end) {
-            locationInput.setText(location != null ? location : "");
-            resetTimes();
-            if (start != null && !start.isEmpty()) {
-                int[] startParts = parseTimeParts(start);
+        void populate(ShiftLocationEntry entry) {
+            locationInput.setText(entry.getLocation() != null ? entry.getLocation() : "");
+            reset();
+            if (entry.getStartTime() != null && !entry.getStartTime().isEmpty()) {
+                int[] startParts = parseTimeParts(entry.getStartTime());
                 if (startParts != null) {
                     startHour = startParts[0];
                     startMinute = startParts[1];
                     btnStart.setText(formatTime(startHour, startMinute));
                 }
             }
-            if (end != null && !end.isEmpty()) {
-                int[] endParts = parseTimeParts(end);
+            if (entry.getEndTime() != null && !entry.getEndTime().isEmpty()) {
+                int[] endParts = parseTimeParts(entry.getEndTime());
                 if (endParts != null) {
                     endHour = endParts[0];
                     endMinute = endParts[1];
                     btnEnd.setText(formatTime(endHour, endMinute));
                 }
             }
-            updateHoursLabel();
         }
 
-        void resetTimes() {
+        void reset() {
+            locationInput.setText("");
+            locationInput.setError(null);
             startHour = -1;
             startMinute = -1;
             endHour = -1;
             endMinute = -1;
             btnStart.setText(R.string.start_time);
             btnEnd.setText(R.string.end_time);
-            tvError.setVisibility(View.GONE);
+        }
+
+        void remove() {
+            ViewGroup parent = (ViewGroup) rowView.getParent();
+            if (parent != null) {
+                parent.removeView(rowView);
+            }
         }
 
         void setEnabled(boolean enabled) {
-            root.setAlpha(enabled ? 1f : 0.5f);
             locationInput.setEnabled(enabled);
             btnStart.setEnabled(enabled);
             btnEnd.setEnabled(enabled);
+            btnRemove.setEnabled(enabled);
+        }
+
+        void setRemoveVisible(boolean visible) {
+            btnRemove.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
 
         boolean hasData() {
-            String location = getLocationText();
-            return !location.isEmpty() || (startHour >= 0 && endHour >= 0);
+            return !getLocationText().isEmpty() || startHour >= 0 || endHour >= 0;
         }
 
-        boolean validate(boolean requiredIfPartial) {
-            tvError.setVisibility(View.GONE);
+        boolean isComplete() {
+            return !getLocationText().isEmpty() && startHour >= 0 && endHour >= 0;
+        }
+
+        int validateAndGetError() {
+            locationInput.setError(null);
             String location = getLocationText();
             boolean hasLocation = !location.isEmpty();
             boolean hasTimes = startHour >= 0 && endHour >= 0;
             boolean hasPartialTimes = startHour >= 0 || endHour >= 0;
 
             if (!hasLocation && !hasPartialTimes) {
-                return true;
+                return 0;
             }
 
             if (hasPartialTimes && !hasTimes) {
-                tvError.setText(R.string.validation_time);
-                tvError.setVisibility(View.VISIBLE);
-                return false;
+                return R.string.validation_time;
             }
 
             if (hasTimes && !hasLocation) {
                 locationInput.setError(getString(R.string.validation_apartment));
-                return false;
+                return R.string.validation_apartment;
             }
 
             if (hasLocation && !hasTimes) {
-                tvError.setText(R.string.validation_shift_incomplete);
-                tvError.setVisibility(View.VISIBLE);
-                return false;
+                return R.string.validation_shift_incomplete;
             }
 
             if (hasTimes) {
                 int startTotal = startHour * 60 + startMinute;
                 int endTotal = endHour * 60 + endMinute;
                 if (endTotal <= startTotal) {
-                    tvError.setText(R.string.validation_time_order);
-                    tvError.setVisibility(View.VISIBLE);
-                    return false;
+                    return R.string.validation_time_order;
                 }
             }
 
-            return true;
+            return 0;
         }
 
-        void applyToWorkDay(WorkDay workDay, boolean first) {
+        ShiftLocationEntry toEntry() {
             String location = getLocationText();
             if (location.isEmpty() || startHour < 0 || endHour < 0) {
-                if (first) {
-                    workDay.setFirstShiftStart(null);
-                    workDay.setFirstShiftEnd(null);
-                    workDay.setFirstShiftLocation(null);
-                } else {
-                    workDay.setSecondShiftStart(null);
-                    workDay.setSecondShiftEnd(null);
-                    workDay.setSecondShiftLocation(null);
-                }
-                return;
+                return null;
             }
-
-            String start = formatTime(startHour, startMinute);
-            String end = formatTime(endHour, endMinute);
-            if (first) {
-                workDay.setFirstShiftStart(start);
-                workDay.setFirstShiftEnd(end);
-                workDay.setFirstShiftLocation(location);
-            } else {
-                workDay.setSecondShiftStart(start);
-                workDay.setSecondShiftEnd(end);
-                workDay.setSecondShiftLocation(location);
-            }
+            return new ShiftLocationEntry(
+                    location,
+                    formatTime(startHour, startMinute),
+                    formatTime(endHour, endMinute)
+            );
         }
 
-        void updateHoursLabel() {
-            tvError.setVisibility(View.GONE);
+        double getCalculatedHours() {
             if (startHour < 0 || endHour < 0) {
-                tvHours.setText(R.string.calculated_hours_placeholder);
-                refreshUi();
-                return;
+                return 0;
             }
-
             int startTotal = startHour * 60 + startMinute;
             int endTotal = endHour * 60 + endMinute;
             if (endTotal <= startTotal) {
-                tvHours.setText(R.string.calculated_hours_placeholder);
-                refreshUi();
-                return;
+                return 0;
             }
-
-            double hours = (endTotal - startTotal) / 60.0;
-            tvHours.setText(getString(R.string.calculated_hours, formatHours(hours)));
-            refreshUi();
+            return (endTotal - startTotal) / 60.0;
         }
 
         private String getLocationText() {

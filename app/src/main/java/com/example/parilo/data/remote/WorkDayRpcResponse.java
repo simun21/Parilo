@@ -32,8 +32,11 @@ public class WorkDayRpcResponse {
     @SerializedName("second_shift_location")
     private String secondShiftLocation;
 
-    @SerializedName("entries")
-    private List<ApartmentEntryDto> entries;
+    @SerializedName("first_shift_entries")
+    private List<ShiftEntryDto> firstShiftEntries;
+
+    @SerializedName("second_shift_entries")
+    private List<ShiftEntryDto> secondShiftEntries;
 
     public String getWorkDayId() {
         return workDayId;
@@ -71,7 +74,11 @@ public class WorkDayRpcResponse {
         return secondShiftLocation;
     }
 
-    public List<ApartmentEntryDto> getEntries() {
-        return entries;
+    public List<ShiftEntryDto> getFirstShiftEntries() {
+        return firstShiftEntries;
+    }
+
+    public List<ShiftEntryDto> getSecondShiftEntries() {
+        return secondShiftEntries;
     }
 }

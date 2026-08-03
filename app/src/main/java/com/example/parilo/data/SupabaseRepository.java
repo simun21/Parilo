@@ -3,13 +3,16 @@ package com.example.parilo.data;
 import com.example.parilo.data.remote.GetWorkDayRequest;
 import com.example.parilo.data.remote.GetWorkerDocumentRequest;
 import com.example.parilo.data.remote.GetWorkerDocumentResponse;
+import com.example.parilo.data.remote.SaveShiftEntryRequest;
 import com.example.parilo.data.remote.SaveWorkDayRequest;
 import com.example.parilo.data.remote.SaveWorkDayResponse;
+import com.example.parilo.data.remote.ShiftEntryDto;
 import com.example.parilo.data.remote.SupabaseApi;
 import com.example.parilo.data.remote.SupabaseClient;
 import com.example.parilo.data.remote.VerifyPinRequest;
 import com.example.parilo.data.remote.VerifyPinResponse;
 import com.example.parilo.data.remote.WorkDayRpcResponse;
+import com.example.parilo.model.ShiftLocationEntry;
 import com.example.parilo.model.WorkDay;
 import com.example.parilo.model.Worker;
 import com.example.parilo.model.WorkerDocument;
@@ -90,12 +93,18 @@ public class SupabaseRepository {
                 if (dto != null && dto.getWorkDayId() != null) {
                     workDay.setServerId(dto.getWorkDayId());
                     workDay.setDayOff(dto.isDayOff());
-                    workDay.setFirstShiftStart(normalizeTime(dto.getFirstShiftStart()));
-                    workDay.setFirstShiftEnd(normalizeTime(dto.getFirstShiftEnd()));
-                    workDay.setFirstShiftLocation(dto.getFirstShiftLocation());
-                    workDay.setSecondShiftStart(normalizeTime(dto.getSecondShiftStart()));
-                    workDay.setSecondShiftEnd(normalizeTime(dto.getSecondShiftEnd()));
-                    workDay.setSecondShiftLocation(dto.getSecondShiftLocation());
+                    workDay.setFirstShiftEntries(mapShiftEntries(
+                            dto.getFirstShiftEntries(),
+                            dto.getFirstShiftLocation(),
+                            dto.getFirstShiftStart(),
+                            dto.getFirstShiftEnd()
+                    ));
+                    workDay.setSecondShiftEntries(mapShiftEntries(
+                            dto.getSecondShiftEntries(),
+                            dto.getSecondShiftLocation(),
+                            dto.getSecondShiftStart(),
+                            dto.getSecondShiftEnd()
+                    ));
                 }
 
                 callback.onSuccess(workDay);
@@ -108,16 +117,19 @@ public class SupabaseRepository {
     public void saveWorkDay(WorkDay workDay, RepositoryCallback<Void> callback) {
         executor.execute(() -> {
             try {
+                List<SaveShiftEntryRequest> firstEntries = workDay.isDayOff()
+                        ? new ArrayList<>()
+                        : toSaveRequests(workDay.getFirstShiftEntries());
+                List<SaveShiftEntryRequest> secondEntries = workDay.isDayOff()
+                        ? new ArrayList<>()
+                        : toSaveRequests(workDay.getSecondShiftEntries());
+
                 Response<SaveWorkDayResponse> response = api.saveWorkDay(
                         new SaveWorkDayRequest(
                                 workDay.getWorkerId(),
                                 workDay.getDate(),
-                                workDay.isDayOff() ? null : workDay.getFirstShiftStart(),
-                                workDay.isDayOff() ? null : workDay.getFirstShiftEnd(),
-                                workDay.isDayOff() ? null : workDay.getFirstShiftLocation(),
-                                workDay.isDayOff() ? null : workDay.getSecondShiftStart(),
-                                workDay.isDayOff() ? null : workDay.getSecondShiftEnd(),
-                                workDay.isDayOff() ? null : workDay.getSecondShiftLocation(),
+                                firstEntries,
+                                secondEntries,
                                 workDay.isDayOff()
                         )
                 ).execute();
@@ -192,6 +204,57 @@ public class SupabaseRepository {
                 callback.onError(e.getMessage() != null ? e.getMessage() : "Network error");
             }
         });
+    }
+
+    private static List<ShiftLocationEntry> mapShiftEntries(
+            List<ShiftEntryDto> entries,
+            String legacyLocation,
+            String legacyStart,
+            String legacyEnd
+    ) {
+        List<ShiftLocationEntry> result = new ArrayList<>();
+        if (entries != null) {
+            for (ShiftEntryDto dto : entries) {
+                if (dto.getLocation() == null || dto.getLocation().isEmpty()) {
+                    continue;
+                }
+                result.add(new ShiftLocationEntry(
+                        dto.getId(),
+                        dto.getLocation(),
+                        normalizeTime(dto.getStartTime()),
+                        normalizeTime(dto.getEndTime())
+                ));
+            }
+        }
+
+        if (result.isEmpty() && legacyLocation != null && !legacyLocation.isEmpty()) {
+            result.add(new ShiftLocationEntry(
+                    null,
+                    legacyLocation,
+                    normalizeTime(legacyStart),
+                    normalizeTime(legacyEnd)
+            ));
+        }
+
+        return result;
+    }
+
+    private static List<SaveShiftEntryRequest> toSaveRequests(List<ShiftLocationEntry> entries) {
+        List<SaveShiftEntryRequest> result = new ArrayList<>();
+        for (ShiftLocationEntry entry : entries) {
+            if (entry.getLocation() == null || entry.getLocation().isEmpty()) {
+                continue;
+            }
+            if (entry.getStartTime() == null || entry.getEndTime() == null) {
+                continue;
+            }
+            result.add(new SaveShiftEntryRequest(
+                    entry.getLocation(),
+                    entry.getStartTime(),
+                    entry.getEndTime()
+            ));
+        }
+        return result;
     }
 
     private static String normalizeTime(String value) {
