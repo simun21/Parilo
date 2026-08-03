@@ -1,5 +1,6 @@
 -- Parilo: RPC funkcije za učitavanje i spremanje radnih dana
 -- Pokreni u Supabase SQL Editor
+-- Za smjene (prva/druga smjena) pokreni i supabase_work_day_shifts.sql
 
 CREATE OR REPLACE FUNCTION get_work_day(p_worker_id UUID, p_date DATE)
 RETURNS JSON

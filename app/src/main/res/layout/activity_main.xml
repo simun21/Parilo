@@ -19,7 +19,7 @@
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingTop="8dp"
-            android:paddingBottom="96dp">
+            android:paddingBottom="32dp">
 
             <ProgressBar
                 android:id="@+id/progress_main"
@@ -100,35 +100,31 @@
                 android:textColor="@color/golden_yellow_dark"
                 tools:visibility="visible" />
 
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cb_day_off"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/day_off"
+                android:textColor="@color/text_primary" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/apartments_today"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="4dp"
+                android:text="@string/shifts_today"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tv_empty_state"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:padding="32dp"
-                android:text="@string/no_entries"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
-                android:visibility="gone"
-                tools:visibility="visible" />
+            <include
+                android:id="@+id/shift_first"
+                layout="@layout/layout_shift_card" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rv_apartments"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                tools:itemCount="2"
-                tools:listitem="@layout/item_apartment_entry" />
+            <include
+                android:id="@+id/shift_second"
+                layout="@layout/layout_shift_card" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_save"
@@ -149,16 +145,5 @@
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab_add"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="24dp"
-        android:contentDescription="@string/add_apartment"
-        app:backgroundTint="@color/golden_yellow"
-        app:srcCompat="@android:drawable/ic_input_add"
-        app:tint="@color/charcoal" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

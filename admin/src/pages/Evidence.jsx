@@ -111,13 +111,26 @@ function EvidenceSheet({
                     ariaLabel={t.evidence.editCell}
                     onChange={(value) => onCellChange(row.iso, 'firstShift', value)}
                   />
-                  {row.locations.length > 0 && row.firstShift !== 'SLOBODNO' && (
-                    <span className="evidence-locations no-print" title={row.locations.join(', ')}>
-                      ({row.locations.join(', ')})
+                  {row.firstLocation && row.firstShift !== 'SLOBODNO' && (
+                    <span className="evidence-locations" title={row.firstLocation}>
+                      ({row.firstLocation})
                     </span>
                   )}
                 </td>
-                {EDITABLE_FIELDS.slice(1).map((field) => (
+                <td className="evidence-shift-cell">
+                  <EditableCell
+                    value={row.secondShift}
+                    modified={Boolean(overrides?.[row.iso]?.secondShift)}
+                    ariaLabel={t.evidence.editCell}
+                    onChange={(value) => onCellChange(row.iso, 'secondShift', value)}
+                  />
+                  {row.secondLocation && row.secondShift !== '—' && (
+                    <span className="evidence-locations" title={row.secondLocation}>
+                      ({row.secondLocation})
+                    </span>
+                  )}
+                </td>
+                {EDITABLE_FIELDS.slice(2).map((field) => (
                   <td key={field}>
                     <EditableCell
                       value={row[field]}
@@ -215,8 +228,8 @@ export default function Evidence() {
   const reports = useMemo(() => {
     const grouped = groupWorkDaysByWorker(workDays);
     return workers.map((worker) => {
-      const hoursByDate = grouped[worker.id] || {};
-      return buildWorkerEvidence(worker, year, month, hoursByDate);
+      const daysByDate = grouped[worker.id] || {};
+      return buildWorkerEvidence(worker, year, month, daysByDate);
     });
   }, [workers, workDays, year, month]);
 

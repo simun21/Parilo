@@ -2,8 +2,6 @@ package com.example.parilo.data.remote;
 
 import com.google.gson.annotations.SerializedName;
 
-import java.util.List;
-
 public class SaveWorkDayRequest {
     @SerializedName("p_worker_id")
     private final String workerId;
@@ -11,12 +9,46 @@ public class SaveWorkDayRequest {
     @SerializedName("p_date")
     private final String date;
 
-    @SerializedName("p_entries")
-    private final List<SaveWorkDayEntryRequest> entries;
+    @SerializedName("p_first_shift_start")
+    private final String firstShiftStart;
 
-    public SaveWorkDayRequest(String workerId, String date, List<SaveWorkDayEntryRequest> entries) {
+    @SerializedName("p_first_shift_end")
+    private final String firstShiftEnd;
+
+    @SerializedName("p_first_shift_location")
+    private final String firstShiftLocation;
+
+    @SerializedName("p_second_shift_start")
+    private final String secondShiftStart;
+
+    @SerializedName("p_second_shift_end")
+    private final String secondShiftEnd;
+
+    @SerializedName("p_second_shift_location")
+    private final String secondShiftLocation;
+
+    @SerializedName("p_is_day_off")
+    private final boolean dayOff;
+
+    public SaveWorkDayRequest(
+            String workerId,
+            String date,
+            String firstShiftStart,
+            String firstShiftEnd,
+            String firstShiftLocation,
+            String secondShiftStart,
+            String secondShiftEnd,
+            String secondShiftLocation,
+            boolean dayOff
+    ) {
         this.workerId = workerId;
         this.date = date;
-        this.entries = entries;
+        this.firstShiftStart = firstShiftStart;
+        this.firstShiftEnd = firstShiftEnd;
+        this.firstShiftLocation = firstShiftLocation;
+        this.secondShiftStart = secondShiftStart;
+        this.secondShiftEnd = secondShiftEnd;
+        this.secondShiftLocation = secondShiftLocation;
+        this.dayOff = dayOff;
     }
 }

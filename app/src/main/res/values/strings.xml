@@ -16,7 +16,11 @@
     <string name="total_hours">%1$s h</string>
     <string name="hours_format">%1$s h</string>
     <string name="apartments_today">Locations today</string>
-    <string name="no_entries">No entries for today.\nTap + to add a location you worked at.</string>
+    <string name="shifts_today">Shifts today</string>
+    <string name="first_shift">First shift</string>
+    <string name="second_shift">Second shift</string>
+    <string name="day_off">Day off (no work today)</string>
+    <string name="no_entries">Enter your shift times and locations below.</string>
     <string name="add_apartment">Add location</string>
     <string name="save_day">Save day</string>
     <string name="logout">Sign out</string>
@@ -55,5 +59,7 @@
     <string name="error_save">Save failed. Please try again.</string>
     <string name="validation_apartment">Enter a location name</string>
     <string name="validation_time">Select start and end time</string>
+    <string name="validation_shift_incomplete">Complete location and times, or leave shift empty</string>
+    <string name="validation_at_least_one_shift">Enter at least one shift or mark day off</string>
     <string name="validation_time_order">End time must be after start time</string>
 </resources>

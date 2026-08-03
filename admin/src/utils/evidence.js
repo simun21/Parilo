@@ -85,7 +85,19 @@ export function recalculateFromShifts(firstShift, secondShift) {
   };
 }
 
-function deriveShift(hours) {
+function formatTimeHHMM(time) {
+  if (!time) return null;
+  return String(time).slice(0, 5);
+}
+
+function formatShiftRange(start, end) {
+  const startLabel = formatTimeHHMM(start);
+  const endLabel = formatTimeHHMM(end);
+  if (!startLabel || !endLabel) return '';
+  return `${startLabel} - ${endLabel}`;
+}
+
+function deriveShiftFromTotal(hours) {
   if (hours <= 0) {
     return {
       firstShift: 'SLOBODNO',
@@ -112,6 +124,73 @@ function deriveShift(hours) {
   };
 }
 
+function buildRowFromDayData(iso, label, isWeekend, dayData) {
+  if (!dayData || dayData.is_day_off) {
+    return {
+      iso,
+      dateLabel: label,
+      isWeekend,
+      firstShift: 'SLOBODNO',
+      secondShift: '—',
+      breakTime: formatHoursToClock(0),
+      regularTime: formatHoursToClock(0),
+      overtimeTime: formatHoursToClock(0),
+      totalTime: formatHoursToClock(0),
+      netTime: formatHoursToClock(0),
+      firstLocation: '',
+      secondLocation: '',
+    };
+  }
+
+  const firstShift = formatShiftRange(dayData.first_shift_start, dayData.first_shift_end);
+  const secondShift = formatShiftRange(dayData.second_shift_start, dayData.second_shift_end);
+  const hasStoredShifts = Boolean(firstShift || secondShift);
+
+  if (hasStoredShifts) {
+    const calc = recalculateFromShifts(
+      firstShift || '—',
+      secondShift || '—',
+    );
+
+    return {
+      iso,
+      dateLabel: label,
+      isWeekend,
+      firstShift: firstShift || '—',
+      secondShift: secondShift || '—',
+      breakTime: calc.breakTime,
+      regularTime: calc.regularTime,
+      overtimeTime: calc.overtimeTime,
+      totalTime: calc.totalTime,
+      netTime: calc.netTime,
+      firstLocation: dayData.first_shift_location || '',
+      secondLocation: dayData.second_shift_location || '',
+    };
+  }
+
+  const entries = dayData.apartment_entries || [];
+  const dayHours = entries.reduce((sum, e) => sum + Number(e.hours_spent || 0), 0);
+  const shift = deriveShiftFromTotal(dayHours);
+  const locations = entries
+    .filter((e) => Number(e.hours_spent) > 0)
+    .map((e) => e.apartment_name);
+
+  return {
+    iso,
+    dateLabel: label,
+    isWeekend,
+    firstShift: shift.firstShift,
+    secondShift: shift.secondShift || '—',
+    breakTime: formatHoursToClock(shift.breakHours),
+    regularTime: formatHoursToClock(shift.regularHours),
+    overtimeTime: formatHoursToClock(shift.overtimeHours),
+    totalTime: formatHoursToClock(shift.totalHours),
+    netTime: formatHoursToClock(shift.totalHours),
+    firstLocation: locations[0] || '',
+    secondLocation: locations[1] || '',
+  };
+}
+
 export function buildMonthDays(year, month) {
   const days = [];
   const count = new Date(year, month, 0).getDate();
@@ -127,28 +206,14 @@ export function buildMonthDays(year, month) {
   return days;
 }
 
-export function buildWorkerEvidence(worker, year, month, hoursByDate) {
+export function buildWorkerEvidence(worker, year, month, daysByDate) {
   const days = buildMonthDays(year, month);
   let totalHours = 0;
 
   const rows = days.map(({ iso, label, isWeekend }) => {
-    const hours = Number(hoursByDate[iso] || 0);
-    totalHours += hours;
-    const shift = deriveShift(hours);
-
-    return {
-      iso,
-      dateLabel: label,
-      isWeekend,
-      firstShift: shift.firstShift,
-      secondShift: shift.secondShift || '—',
-      breakTime: formatHoursToClock(shift.breakHours),
-      regularTime: formatHoursToClock(shift.regularHours),
-      overtimeTime: formatHoursToClock(shift.overtimeHours),
-      totalTime: formatHoursToClock(shift.totalHours),
-      netTime: formatHoursToClock(shift.totalHours),
-      locations: hoursByDate[`${iso}_locations`] || [],
-    };
+    const row = buildRowFromDayData(iso, label, isWeekend, daysByDate[iso]);
+    totalHours += parseShiftDuration(row.firstShift) + parseShiftDuration(row.secondShift);
+    return row;
   });
 
   return {
@@ -166,17 +231,7 @@ export function groupWorkDaysByWorker(workDays) {
   for (const day of workDays || []) {
     const workerId = day.worker_id;
     if (!map[workerId]) map[workerId] = {};
-
-    const entries = day.apartment_entries || [];
-    const dayHours = entries.reduce((sum, e) => sum + Number(e.hours_spent || 0), 0);
-    map[workerId][day.work_date] = (map[workerId][day.work_date] || 0) + dayHours;
-
-    const locations = entries
-      .filter((e) => Number(e.hours_spent) > 0)
-      .map((e) => e.apartment_name);
-    if (locations.length > 0) {
-      map[workerId][`${day.work_date}_locations`] = locations;
-    }
+    map[workerId][day.work_date] = day;
   }
 
   return map;

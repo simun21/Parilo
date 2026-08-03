@@ -11,6 +11,27 @@ public class WorkDayRpcResponse {
     @SerializedName("work_date")
     private String workDate;
 
+    @SerializedName("is_day_off")
+    private boolean dayOff;
+
+    @SerializedName("first_shift_start")
+    private String firstShiftStart;
+
+    @SerializedName("first_shift_end")
+    private String firstShiftEnd;
+
+    @SerializedName("first_shift_location")
+    private String firstShiftLocation;
+
+    @SerializedName("second_shift_start")
+    private String secondShiftStart;
+
+    @SerializedName("second_shift_end")
+    private String secondShiftEnd;
+
+    @SerializedName("second_shift_location")
+    private String secondShiftLocation;
+
     @SerializedName("entries")
     private List<ApartmentEntryDto> entries;
 
@@ -20,6 +41,34 @@ public class WorkDayRpcResponse {
 
     public String getWorkDate() {
         return workDate;
+    }
+
+    public boolean isDayOff() {
+        return dayOff;
+    }
+
+    public String getFirstShiftStart() {
+        return firstShiftStart;
+    }
+
+    public String getFirstShiftEnd() {
+        return firstShiftEnd;
+    }
+
+    public String getFirstShiftLocation() {
+        return firstShiftLocation;
+    }
+
+    public String getSecondShiftStart() {
+        return secondShiftStart;
+    }
+
+    public String getSecondShiftEnd() {
+        return secondShiftEnd;
+    }
+
+    public String getSecondShiftLocation() {
+        return secondShiftLocation;
     }
 
     public List<ApartmentEntryDto> getEntries() {

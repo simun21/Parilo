@@ -1,10 +1,8 @@
 package com.example.parilo.data;
 
-import com.example.parilo.data.remote.ApartmentEntryDto;
 import com.example.parilo.data.remote.GetWorkDayRequest;
 import com.example.parilo.data.remote.GetWorkerDocumentRequest;
 import com.example.parilo.data.remote.GetWorkerDocumentResponse;
-import com.example.parilo.data.remote.SaveWorkDayEntryRequest;
 import com.example.parilo.data.remote.SaveWorkDayRequest;
 import com.example.parilo.data.remote.SaveWorkDayResponse;
 import com.example.parilo.data.remote.SupabaseApi;
@@ -12,7 +10,6 @@ import com.example.parilo.data.remote.SupabaseClient;
 import com.example.parilo.data.remote.VerifyPinRequest;
 import com.example.parilo.data.remote.VerifyPinResponse;
 import com.example.parilo.data.remote.WorkDayRpcResponse;
-import com.example.parilo.model.ApartmentEntry;
 import com.example.parilo.model.WorkDay;
 import com.example.parilo.model.Worker;
 import com.example.parilo.model.WorkerDocument;
@@ -92,17 +89,13 @@ public class SupabaseRepository {
 
                 if (dto != null && dto.getWorkDayId() != null) {
                     workDay.setServerId(dto.getWorkDayId());
-
-                    if (dto.getEntries() != null) {
-                        for (ApartmentEntryDto entryDto : dto.getEntries()) {
-                            ApartmentEntry entry = new ApartmentEntry(
-                                    entryDto.getApartmentName(),
-                                    entryDto.getHoursSpent()
-                            );
-                            entry.setId(entryDto.getId());
-                            workDay.addEntry(entry);
-                        }
-                    }
+                    workDay.setDayOff(dto.isDayOff());
+                    workDay.setFirstShiftStart(normalizeTime(dto.getFirstShiftStart()));
+                    workDay.setFirstShiftEnd(normalizeTime(dto.getFirstShiftEnd()));
+                    workDay.setFirstShiftLocation(dto.getFirstShiftLocation());
+                    workDay.setSecondShiftStart(normalizeTime(dto.getSecondShiftStart()));
+                    workDay.setSecondShiftEnd(normalizeTime(dto.getSecondShiftEnd()));
+                    workDay.setSecondShiftLocation(dto.getSecondShiftLocation());
                 }
 
                 callback.onSuccess(workDay);
@@ -115,19 +108,17 @@ public class SupabaseRepository {
     public void saveWorkDay(WorkDay workDay, RepositoryCallback<Void> callback) {
         executor.execute(() -> {
             try {
-                List<SaveWorkDayEntryRequest> entries = new ArrayList<>();
-                for (ApartmentEntry entry : workDay.getEntries()) {
-                    entries.add(new SaveWorkDayEntryRequest(
-                            entry.getApartmentName(),
-                            entry.getHoursSpent()
-                    ));
-                }
-
                 Response<SaveWorkDayResponse> response = api.saveWorkDay(
                         new SaveWorkDayRequest(
                                 workDay.getWorkerId(),
                                 workDay.getDate(),
-                                entries
+                                workDay.isDayOff() ? null : workDay.getFirstShiftStart(),
+                                workDay.isDayOff() ? null : workDay.getFirstShiftEnd(),
+                                workDay.isDayOff() ? null : workDay.getFirstShiftLocation(),
+                                workDay.isDayOff() ? null : workDay.getSecondShiftStart(),
+                                workDay.isDayOff() ? null : workDay.getSecondShiftEnd(),
+                                workDay.isDayOff() ? null : workDay.getSecondShiftLocation(),
+                                workDay.isDayOff()
                         )
                 ).execute();
 
@@ -203,6 +194,13 @@ public class SupabaseRepository {
         });
     }
 
+    private static String normalizeTime(String value) {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        return value.length() >= 5 ? value.substring(0, 5) : value;
+    }
+
     private static String encodeStoragePath(String path) {
         String[] segments = path.split("/");
         StringBuilder encoded = new StringBuilder();
@@ -215,4 +213,3 @@ public class SupabaseRepository {
         return encoded.toString();
     }
 }
-

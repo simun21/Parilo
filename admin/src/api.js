@@ -265,6 +265,13 @@ export const api = {
       .select(`
         work_date,
         worker_id,
+        is_day_off,
+        first_shift_start,
+        first_shift_end,
+        first_shift_location,
+        second_shift_start,
+        second_shift_end,
+        second_shift_location,
         apartment_entries ( apartment_name, hours_spent )
       `)
       .gte('work_date', from)
