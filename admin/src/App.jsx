@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Entries from './pages/Entries';
 import Evidence from './pages/Evidence';
+import Download from './pages/Download';
 import Login from './pages/Login';
 import Workers from './pages/Workers';
 
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={session ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/download" element={<Download />} />
       <Route
         path="/"
         element={
