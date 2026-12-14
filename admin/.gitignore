@@ -4,3 +4,4 @@ dist/
 *.log
 public/*.apk
 !public/parilo.apk
+.wrangler/
